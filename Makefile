@@ -3,12 +3,32 @@ LUAJIT_BUILD := build/luajit/$(LUAJIT_REVISION)
 LUAJIT_SOURCE := $(LUAJIT_BUILD)/source
 LUAJIT_PREFIX := $(CURDIR)/$(LUAJIT_BUILD)/install
 LUAJIT := $(LUAJIT_PREFIX)/bin/luajit
+BROWSER_BUILD ?= build/browser
+PORT ?= 8765
+WORKSPACE ?=
+CMAKE_ARGS ?=
+ROCK_TREE := $(CURDIR)/build/rocks
+NOTEBOOK_LUA_PATH = $(ROCK_TREE)/share/lua/5.1/?.lua;$${LUA_PATH:-;}
 ifeq ($(shell uname -s),Darwin)
 export MACOSX_DEPLOYMENT_TARGET ?= 11.0
 endif
 
-.PHONY: luajit luajit-kernel test-luajit-kernel
+.PHONY: luajit luajit-kernel test-luajit-kernel browser run
 luajit: $(LUAJIT_BUILD)/install/.ready
+
+browser: luajit
+	@LUA_PATH="$(NOTEBOOK_LUA_PATH)" "$(LUAJIT)" -e 'require("dkjson")' >/dev/null 2>&1 || \
+		luarocks --lua-dir="$(LUAJIT_PREFIX)" --lua-version=5.1 --tree="$(ROCK_TREE)" install dkjson 2.11-1
+	pnpm --dir bridge/web install --frozen-lockfile
+	cmake -S . -B "$(BROWSER_BUILD)" -DSNOWMOON_BUILD_BRIDGE=ON $(CMAKE_ARGS)
+	cmake --build "$(BROWSER_BUILD)" --parallel
+
+run: export SNOWMOON_RUN_PORT = $(PORT)
+run: export SNOWMOON_RUN_WORKSPACE = $(WORKSPACE)
+run: browser
+	@set -- --port "$$SNOWMOON_RUN_PORT"; \
+	if [ -n "$$SNOWMOON_RUN_WORKSPACE" ]; then set -- "$$@" --workspace "$$SNOWMOON_RUN_WORKSPACE"; fi; \
+	LUA_PATH="$(NOTEBOOK_LUA_PATH)" exec "$(BROWSER_BUILD)/snowmoon-bridge" "$$@"
 
 luajit-kernel: luajit build/luajit-kernel/heartbeat.so
 

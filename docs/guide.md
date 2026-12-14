@@ -1,6 +1,90 @@
 # Snowmoon Notebook guide
 
-See the [README](../README.md) for the browser and standalone kernel builds.
+See the [README](../README.md) for the quickest way to launch a notebook.
+
+## Build from source
+
+Use a 64-bit macOS or Linux host. Install Git, Make, CMake 3.24+, pkg-config,
+a C compiler, and the development libraries for ZeroMQ, libgd, and OpenSSL.
+The kernel needs [dkjson](https://dkolf.de/dkjson-lua/) on the LuaJIT module
+path. Install LuaRocks if you want the build to fetch dkjson into `build/rocks`.
+
+The browser build also needs a C++17 compiler, nlohmann_json, Node.js, and
+pnpm. From the checkout, `make browser` builds the pinned LuaJIT, installs
+dkjson if needed, installs the locked web dependencies, and builds the
+bridge in `build/browser`. CMake fetches the pinned CivetWeb HTTP server on
+the first build. `make run` builds and starts the bridge in the foreground.
+Use `make run PORT=9000` for a different port or
+`make run WORKSPACE=./examples` to open the examples as a project.
+
+For libraries outside the default search paths, set `PKG_CONFIG_PATH` for
+ZeroMQ and libgd and set `CMAKE_PREFIX_PATH` to the dependency prefix. You can
+pass additional CMake options with `CMAKE_ARGS` when running Make, or configure
+and build manually with the following commands.
+
+```sh
+make luajit
+luajit_prefix="$PWD/build/luajit/$(cat third-party/luajit.commit)/install"
+luarocks --lua-dir="$luajit_prefix" --lua-version=5.1 \
+  --tree="$PWD/build/rocks" install dkjson 2.11-1
+export LUA_PATH="$PWD/build/rocks/share/lua/5.1/?.lua;${LUA_PATH:-;}"
+
+pnpm --dir bridge/web install --frozen-lockfile
+cmake -S . -B build/browser -DSNOWMOON_BUILD_BRIDGE=ON
+cmake --build build/browser --parallel
+```
+
+### Install the browser launcher
+
+After `make browser`, install to a user-owned prefix and put its `bin`
+directory on `PATH`. If you installed dkjson in `build/rocks`, keep that Lua
+module path available in the shell that launches Notebook.
+
+```sh
+cmake --install build/browser --prefix "$HOME/.local"
+export PATH="$HOME/.local/bin:$PATH"
+export LUA_PATH="$PWD/build/rocks/share/lua/5.1/?.lua;${LUA_PATH:-;}"
+snowmoon-notebook
+```
+
+The bridge serves a local loopback address. Lua cells run with your OS
+permissions, so open notebooks you trust.
+
+### Install the Jupyter kernel
+
+Run `make luajit` and set up dkjson as shown above. From the same checkout,
+configure a separate build with the browser bridge off.
+
+```sh
+cmake -S . -B build/kernel -DSNOWMOON_BUILD_BRIDGE=OFF
+cmake --build build/kernel --parallel
+cmake --install build/kernel --prefix "$HOME/.local"
+mkdir -p build/kernelspec/snowmoon-lua
+"$HOME/.local/bin/snowmoon-kernel" --kernelspec > build/kernelspec/snowmoon-lua/kernel.json
+jupyter kernelspec install --user build/kernelspec/snowmoon-lua
+```
+
+Select **Snowmoon LuaJIT** in Jupyter. Keep dkjson on the module path in the
+environment that launches Jupyter. Node.js, pnpm, and nlohmann_json are
+needed for the browser bridge build only.
+
+### Run the tests
+
+Use `ctest --test-dir build/browser --output-on-failure` after building the
+browser app, or point CTest at `build/kernel` for the standalone build. Export
+`LUA_PATH` as shown above if using checkout-local dkjson. The suite tests
+signed Jupyter messages, kernel execution, interrupts, and the installed
+launcher. Use `-DSNOWMOON_ML_DIR=/path/to/snowmoon-engine` at configure time
+to add the tensor integration test.
+
+### Use Snowmoon ML
+
+Add an absolute path to the engine checkout to `LUA_PATH` before starting
+Notebook. An installed engine's `share/lua/5.1/?.lua` works too.
+
+```sh
+export LUA_PATH="/path/to/snowmoon-engine/?.lua;${LUA_PATH:-;}"
+```
 
 ## Cell execution and interrupts
 
