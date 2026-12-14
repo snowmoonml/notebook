@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+bin=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+bundle=$(CDPATH='' cd -- "$bin/@SNOWMOON_INSTALL_KERNEL_PATH@" && pwd)
+export SNOWMOON_KERNEL_LAUNCHER="${SNOWMOON_KERNEL_LAUNCHER:-$bin/snowmoon-kernel}"
+exec "$bundle/snowmoon-bridge" "$@"

@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+revision=$(cat "$root/third-party/luajit.commit")
+runner="$root/build/luajit/$revision/install/bin/luajit"
+helper=${SNOWMOON_NATIVE_HELPER:-"$root/build/luajit-kernel/heartbeat.so"}
+launcher=${SNOWMOON_KERNEL_EXECUTABLE:-"$root/kernel-lua/launch"}
+exec "$runner" "$root/kernel-lua/main.lua" "$root/kernel-lua" "$helper" "$launcher" "$@"
