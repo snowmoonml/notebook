@@ -28,25 +28,47 @@ file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/snowmoon-kernel"
     FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 
 set(kernel_install_dir "${CMAKE_INSTALL_LIBEXECDIR}/snowmoon-notebook")
+set(notebook_install_component SnowmoonRuntime)
 file(RELATIVE_PATH SNOWMOON_INSTALL_KERNEL_PATH
     "${CMAKE_INSTALL_FULL_BINDIR}" "${CMAKE_INSTALL_FULL_LIBEXECDIR}/snowmoon-notebook")
 set(SNOWMOON_INSTALLED_HELPER "${CMAKE_SHARED_LIBRARY_PREFIX}snowmoon-kernel-native${CMAKE_SHARED_LIBRARY_SUFFIX}")
 set_target_properties(snowmoon-kernel-native PROPERTIES INSTALL_RPATH_USE_LINK_PATH TRUE)
 configure_file(kernel-lua/install-launcher.in installed/snowmoon-kernel @ONLY)
 file(REAL_PATH "${luajit}" pinned_luajit)
-install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/installed/snowmoon-kernel" DESTINATION "${CMAKE_INSTALL_BINDIR}")
-install(PROGRAMS "${pinned_luajit}" DESTINATION "${kernel_install_dir}" RENAME luajit)
-install(TARGETS snowmoon-kernel-native LIBRARY DESTINATION "${kernel_install_dir}")
-install(FILES kernel-lua/main.lua kernel-lua/tensor_preview.lua DESTINATION "${kernel_install_dir}")
-install(DIRECTORY kernel-lua/snowmoon_kernel DESTINATION "${kernel_install_dir}" FILES_MATCHING PATTERN "*.lua")
-install(FILES LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/snowmoon-notebook")
+install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/installed/snowmoon-kernel"
+    DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT "${notebook_install_component}")
+install(PROGRAMS "${pinned_luajit}" DESTINATION "${kernel_install_dir}" RENAME luajit COMPONENT "${notebook_install_component}")
+install(TARGETS snowmoon-kernel-native LIBRARY DESTINATION "${kernel_install_dir}" COMPONENT "${notebook_install_component}")
+install(FILES kernel-lua/main.lua kernel-lua/tensor_preview.lua
+    DESTINATION "${kernel_install_dir}" COMPONENT "${notebook_install_component}")
+install(DIRECTORY kernel-lua/snowmoon_kernel DESTINATION "${kernel_install_dir}"
+    COMPONENT "${notebook_install_component}" FILES_MATCHING PATTERN "*.lua")
+set(SNOWMOON_DKJSON_FILE "" CACHE FILEPATH "Optional dkjson.lua to bundle with the installed kernel")
+if(SNOWMOON_DKJSON_FILE)
+    if(NOT EXISTS "${SNOWMOON_DKJSON_FILE}" OR IS_DIRECTORY "${SNOWMOON_DKJSON_FILE}")
+        message(FATAL_ERROR "SNOWMOON_DKJSON_FILE must point to dkjson.lua")
+    endif()
+    install(FILES "${SNOWMOON_DKJSON_FILE}" DESTINATION "${kernel_install_dir}"
+        RENAME dkjson.lua COMPONENT "${notebook_install_component}")
+endif()
+install(FILES LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/snowmoon-notebook" COMPONENT "${notebook_install_component}")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/build/luajit/${luajit_revision}/source/COPYRIGHT"
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/snowmoon-notebook" RENAME LuaJIT-COPYRIGHT)
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/snowmoon-notebook"
+    RENAME LuaJIT-COPYRIGHT COMPONENT "${notebook_install_component}")
 
 option(SNOWMOON_BUILD_BRIDGE "Build the local browser bridge" OFF)
 if(SNOWMOON_BUILD_BRIDGE)
     enable_language(CXX)
     add_subdirectory(bridge)
+endif()
+
+option(SNOWMOON_PORTABLE "Bundle native libraries for a release archive" OFF)
+if(SNOWMOON_PORTABLE)
+    if(NOT SNOWMOON_BUILD_BRIDGE OR NOT SNOWMOON_DKJSON_FILE)
+        message(FATAL_ERROR "Portable builds need the bridge and SNOWMOON_DKJSON_FILE")
+    endif()
+    configure_file(cmake/bundle-runtime.cmake.in bundle-runtime.cmake @ONLY)
+    install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/bundle-runtime.cmake" COMPONENT "${notebook_install_component}")
 endif()
 
 include(CTest)
@@ -66,7 +88,8 @@ if(BUILD_TESTING)
     if(NOT IS_ABSOLUTE "${CMAKE_INSTALL_BINDIR}" AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_LIBEXECDIR}"
         AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_DATADIR}")
         add_test(NAME notebook-installed COMMAND sh test/test_installed_kernel.sh
-            "${CMAKE_COMMAND}" "${CMAKE_CURRENT_BINARY_DIR}" "${luajit}" "${CMAKE_INSTALL_BINDIR}" "${SNOWMOON_BUILD_BRIDGE}")
+            "${CMAKE_COMMAND}" "${CMAKE_CURRENT_BINARY_DIR}" "${luajit}" "${CMAKE_INSTALL_BINDIR}"
+            "${SNOWMOON_BUILD_BRIDGE}" "${SNOWMOON_DKJSON_FILE}")
         set_tests_properties(notebook-installed PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
             ENVIRONMENT "SNOWMOON_ZMQ_LIB=${SNOWMOON_ZMQ_PATH};SNOWMOON_CRYPTO_LIB=${SNOWMOON_CRYPTO_PATH}")
     endif()

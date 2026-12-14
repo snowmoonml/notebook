@@ -2,6 +2,14 @@
 set -eu
 bin=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 kernel=$(CDPATH='' cd -- "$bin/@SNOWMOON_INSTALL_KERNEL_PATH@" && pwd)
-export SNOWMOON_ZMQ_LIB="${SNOWMOON_ZMQ_LIB:-@SNOWMOON_ZMQ_PATH@}"
-export SNOWMOON_CRYPTO_LIB="${SNOWMOON_CRYPTO_LIB:-@SNOWMOON_CRYPTO_PATH@}"
+if [ -e "$kernel/runtime-zmq" ]; then
+    if [ "$(uname -s)" = Linux ]; then
+        export LD_LIBRARY_PATH="$kernel${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    fi
+    export SNOWMOON_ZMQ_LIB="${SNOWMOON_ZMQ_LIB:-$kernel/runtime-zmq}"
+    export SNOWMOON_CRYPTO_LIB="${SNOWMOON_CRYPTO_LIB:-$kernel/runtime-crypto}"
+else
+    export SNOWMOON_ZMQ_LIB="${SNOWMOON_ZMQ_LIB:-@SNOWMOON_ZMQ_PATH@}"
+    export SNOWMOON_CRYPTO_LIB="${SNOWMOON_CRYPTO_LIB:-@SNOWMOON_CRYPTO_PATH@}"
+fi
 exec "$kernel/luajit" "$kernel/main.lua" "$kernel" "$kernel/@SNOWMOON_INSTALLED_HELPER@" "$bin/snowmoon-kernel" "$@"

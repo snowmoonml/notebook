@@ -7,25 +7,37 @@ BROWSER_BUILD ?= build/browser
 PORT ?= 8765
 WORKSPACE ?=
 CMAKE_ARGS ?=
+BUNDLE_DKJSON ?= 0
+DKJSON := build/rocks/share/lua/5.1/dkjson.lua
+WEB_DEPS := bridge/web/node_modules/.snowmoon-ready
 ROCK_TREE := $(CURDIR)/build/rocks
 NOTEBOOK_LUA_PATH = $(ROCK_TREE)/share/lua/5.1/?.lua;$${LUA_PATH:-;}
+install_dkjson = luarocks --lua-dir="$(LUAJIT_PREFIX)" --lua-version=5.1 --tree="$(ROCK_TREE)" install dkjson 2.11-1
 ifeq ($(shell uname -s),Darwin)
 export MACOSX_DEPLOYMENT_TARGET ?= 11.0
 endif
 
-.PHONY: luajit luajit-kernel test-luajit-kernel browser run
+.PHONY: luajit luajit-kernel test-luajit-kernel build browser run
 luajit: $(LUAJIT_BUILD)/install/.ready
 
-browser: luajit
-	@LUA_PATH="$(NOTEBOOK_LUA_PATH)" "$(LUAJIT)" -e 'require("dkjson")' >/dev/null 2>&1 || \
-		luarocks --lua-dir="$(LUAJIT_PREFIX)" --lua-version=5.1 --tree="$(ROCK_TREE)" install dkjson 2.11-1
-	pnpm --dir bridge/web install --frozen-lockfile
-	cmake -S . -B "$(BROWSER_BUILD)" -DSNOWMOON_BUILD_BRIDGE=ON $(CMAKE_ARGS)
+build: luajit $(WEB_DEPS) $(if $(filter 1,$(BUNDLE_DKJSON)),$(DKJSON))
+	@LUA_PATH="$(NOTEBOOK_LUA_PATH)" "$(LUAJIT)" -e 'require("dkjson")' >/dev/null 2>&1 || $(install_dkjson)
+	cmake -S . -B "$(BROWSER_BUILD)" -DSNOWMOON_BUILD_BRIDGE=ON \
+		$(if $(filter 1,$(BUNDLE_DKJSON)),-DSNOWMOON_DKJSON_FILE="$(CURDIR)/$(DKJSON)") $(CMAKE_ARGS)
 	cmake --build "$(BROWSER_BUILD)" --parallel
+
+$(DKJSON): | luajit
+	$(install_dkjson)
+
+$(WEB_DEPS): bridge/web/package.json bridge/web/pnpm-lock.yaml
+	pnpm --dir bridge/web install --frozen-lockfile --prefer-offline
+	touch "$@"
+
+browser: build
 
 run: export SNOWMOON_RUN_PORT = $(PORT)
 run: export SNOWMOON_RUN_WORKSPACE = $(WORKSPACE)
-run: browser
+run: build
 	@set -- --port "$$SNOWMOON_RUN_PORT"; \
 	if [ -n "$$SNOWMOON_RUN_WORKSPACE" ]; then set -- "$$@" --workspace "$$SNOWMOON_RUN_WORKSPACE"; fi; \
 	LUA_PATH="$(NOTEBOOK_LUA_PATH)" exec "$(BROWSER_BUILD)/snowmoon-bridge" "$$@"

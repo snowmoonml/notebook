@@ -2,7 +2,38 @@
 
 See the [README](../README.md) for the quickest way to launch a notebook.
 
+## One-command install
+
+The installer selects a release archive for the operating system and CPU,
+checks its SHA-256, and installs the two launchers under `$HOME/.local/bin`.
+The archive contains the browser app, the pinned LuaJIT kernel, dkjson, and
+its native dependencies. A platform needs a matching published archive.
+
+For a public GitHub repository, the installer can be fetched directly.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/snowmoonml/notebook/main/install.sh | bash
+```
+
+While this repo is private, use the authenticated GitHub CLI command in the
+[README](../README.md). For an offline install, keep the archive and its
+`.sha256` file together and pass the archive to the installer. Both forms
+accept `--prefix DIR`.
+
+```sh
+./install.sh --archive ./snowmoon-notebook-darwin-arm64.tar.gz
+```
+
+If `$HOME/.local/bin` is outside your `PATH`, launch Notebook with
+`"$HOME/.local/bin/snowmoon-notebook"` or add the directory to `PATH`.
+
 ## Build from source
+
+Run `./scripts/install-from-source.sh` to set up dependencies, build, and install
+from the checkout. Add `--build-only` to build in `build/browser` without
+installing the launchers. The setup uses Homebrew on Apple Silicon Mac and APT on
+Debian 12+ or Ubuntu 24.04+. Homebrew's setup or APT may ask for administrator
+access. Pass `--skip-system-deps` to use build dependencies you already have.
 
 Use a 64-bit macOS or Linux host. Install Git, Make, CMake 3.24+, pkg-config,
 a C compiler, and the development libraries for ZeroMQ, libgd, and OpenSSL.
@@ -10,10 +41,12 @@ The kernel needs [dkjson](https://dkolf.de/dkjson-lua/) on the LuaJIT module
 path. Install LuaRocks if you want the build to fetch dkjson into `build/rocks`.
 
 The browser build also needs a C++17 compiler, nlohmann_json, Node.js, and
-pnpm. From the checkout, `make browser` builds the pinned LuaJIT, installs
-dkjson if needed, installs the locked web dependencies, and builds the
-bridge in `build/browser`. CMake fetches the pinned CivetWeb HTTP server on
-the first build. `make run` builds and starts the bridge in the foreground.
+pnpm. Run `make build` from the checkout. It builds the pinned LuaJIT, installs
+dkjson if needed, installs the locked web dependencies, and compiles the
+bridge in `build/browser`. The frontend dependency install runs again when the
+manifest or lockfile changes, or when `node_modules` is removed. CMake caches
+CivetWeb and rebuilds changed inputs in parallel. `make run` builds and starts
+the bridge in the foreground.
 Use `make run PORT=9000` for a different port or
 `make run WORKSPACE=./examples` to open the examples as a project.
 
@@ -36,12 +69,12 @@ cmake --build build/browser --parallel
 
 ### Install the browser launcher
 
-After `make browser`, install to a user-owned prefix and put its `bin`
+After `make build`, install to a user-owned prefix and put its `bin`
 directory on `PATH`. If you installed dkjson in `build/rocks`, keep that Lua
 module path available in the shell that launches Notebook.
 
 ```sh
-cmake --install build/browser --prefix "$HOME/.local"
+cmake --install build/browser --prefix "$HOME/.local" --component SnowmoonRuntime
 export PATH="$HOME/.local/bin:$PATH"
 export LUA_PATH="$PWD/build/rocks/share/lua/5.1/?.lua;${LUA_PATH:-;}"
 snowmoon-notebook
@@ -76,6 +109,23 @@ browser app, or point CTest at `build/kernel` for the standalone build. Export
 signed Jupyter messages, kernel execution, interrupts, and the installed
 launcher. Use `-DSNOWMOON_ML_DIR=/path/to/snowmoon-engine` at configure time
 to add the tensor integration test.
+
+### Build a release archive
+
+Build natively on the platform the archive targets. The build fetches and
+bundles dkjson in the archive.
+
+```sh
+make build BROWSER_BUILD=build/release BUNDLE_DKJSON=1 \
+  CMAKE_ARGS='-DCMAKE_BUILD_TYPE=Release -DSNOWMOON_PORTABLE=ON'
+./scripts/package-release.sh build/release
+```
+
+Upload both the archive and its matching `.sha256` file from `build/releases/`
+to the same GitHub release. The asset name includes the operating system and
+CPU architecture. Build on the oldest OS version you intend to support and
+use native libraries compatible with that version. Verify each archive on its
+target before publishing it.
 
 ### Use Snowmoon ML
 

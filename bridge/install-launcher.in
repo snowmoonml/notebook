@@ -2,5 +2,8 @@
 set -eu
 bin=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 bundle=$(CDPATH='' cd -- "$bin/@SNOWMOON_INSTALL_KERNEL_PATH@" && pwd)
+if [ -e "$bundle/runtime-zmq" ] && [ "$(uname -s)" = Linux ]; then
+    export LD_LIBRARY_PATH="$bundle${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
 export SNOWMOON_KERNEL_LAUNCHER="${SNOWMOON_KERNEL_LAUNCHER:-$bin/snowmoon-kernel}"
 exec "$bundle/snowmoon-bridge" "$@"

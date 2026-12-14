@@ -63,6 +63,10 @@ add_dependencies(snowmoon-bridge snowmoon-kernel-native)
 set_target_properties(snowmoon-bridge PROPERTIES
     INSTALL_RPATH_USE_LINK_PATH TRUE
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
-install(TARGETS snowmoon-bridge RUNTIME DESTINATION "${kernel_install_dir}")
+install(TARGETS snowmoon-bridge
+    RUNTIME DESTINATION "${kernel_install_dir}" COMPONENT "${notebook_install_component}")
 configure_file(install-launcher.in "${PROJECT_BINARY_DIR}/installed/snowmoon-notebook" @ONLY)
-install(PROGRAMS "${PROJECT_BINARY_DIR}/installed/snowmoon-notebook" DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(PROGRAMS "${PROJECT_BINARY_DIR}/installed/snowmoon-notebook"
+    DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT "${notebook_install_component}")
+install(FILES ../third-party/editor-notice.txt ../third-party/LICENSE-APACHE-2.0.txt
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/snowmoon-notebook" COMPONENT "${notebook_install_component}")

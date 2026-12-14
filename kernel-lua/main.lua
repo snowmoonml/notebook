@@ -1,5 +1,6 @@
 local path, helper, launcher, option, connection = unpack(arg)
 assert(require("ffi").abi("gc64"), "Snowmoon requires LuaJIT with GC64")
+package.path = path .. "/?.lua;" .. package.path
 local interruptible = os.getenv("SNOWMOON_INTERRUPTIBLE") == "1"
 if option == "--kernelspec" and not connection then
     local json = require("dkjson")
@@ -15,7 +16,6 @@ end
 assert(option == "-f" and connection and #arg == 5, "usage: snowmoon-kernel -f <connection.json> or --kernelspec")
 -- LuaJIT count hooks require interpreter execution in tight loops.
 if interruptible then jit.off() end
-package.path = path .. "/?.lua;" .. package.path
 
 local transport = require("snowmoon_kernel.transport")
 local wire = require("snowmoon_kernel.wire")

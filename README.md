@@ -4,13 +4,35 @@ A local browser notebook and standalone Jupyter kernel for LuaJIT. Run Lua
 cells, write Markdown, explore results with sliders and plots, and save
 your work as `.ipynb` or HTML.
 
-## Quickstart
+## Install
 
-Run this from the checkout after setting up the
-[build dependencies](docs/guide.md#build-from-source).
+The installer downloads a prebuilt release for your platform and checks its
+SHA-256. Once an archive for your platform appears in
+[Releases](https://github.com/snowmoonml/notebook/releases), use GitHub CLI
+with repo access.
 
 ```sh
-make run
+gh api --hostname github.com -H 'Accept: application/vnd.github.raw+json' repos/snowmoonml/notebook/contents/install.sh | bash
+```
+
+See the [installation guide](docs/guide.md#one-command-install) for offline
+installation and custom prefixes.
+
+## Build from source
+
+```sh
+make build
+```
+
+With the [build tools](docs/guide.md#build-from-source) available, this prepares
+the pinned dependencies and builds Notebook in `build/browser`. Use `make run`
+to build and launch in one command. To set up the system dependencies as part
+of the build, run `./scripts/install-from-source.sh --build-only`.
+
+## Run Notebook
+
+```sh
+snowmoon-notebook
 ```
 
 ```text
@@ -23,11 +45,10 @@ displays `50`.
 
 ## Open a project
 
-After [installing the browser launcher](docs/guide.md#install-the-browser-launcher),
-run this to open the example project.
+Open an existing folder with the `--workspace` option.
 
 ```sh
-snowmoon-notebook --workspace ./examples
+snowmoon-notebook --workspace .
 ```
 
 The workspace is the starting directory for Lua and appears in **Project files**.
@@ -48,7 +69,7 @@ If you installed the [Snowmoon ML launcher](https://github.com/snowmoonml/snowmo
 
 ## Contribute
 
-Run `make browser` to build the browser app and
+Run `make build` to build the browser app and
 `ctest --test-dir build/browser --output-on-failure` to test it. The guide
 explains the [test dependencies and commands](docs/guide.md#run-the-tests).
 
