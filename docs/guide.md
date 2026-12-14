@@ -6,10 +6,9 @@ See the [README](../README.md) for the quickest way to launch a notebook.
 
 To launch the browser notebook, put the CLI from
 [Snowmoon ML](https://github.com/snowmoonml/snowmoon-engine) on `PATH` as
-`snowmoon`. From an engine checkout with the CLI, run `make install-cli`
-and add the absolute path to `build/install/bin` to `PATH`. After installing
-Notebook, add its `bin` directory to `PATH` as well. The default is
-`$HOME/.local/bin`.
+`snowmoon`. Run `make install` from the engine checkout. The engine and
+Notebook both install into `$HOME/.local` by default. Add `$HOME/.local/bin`
+to `PATH` if needed.
 
 ### Install a prebuilt release
 
