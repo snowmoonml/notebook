@@ -5,8 +5,8 @@ See the [README](../README.md) for the quickest way to launch a notebook.
 ## Install
 
 To launch the browser notebook, put the CLI from
-[Snowmoon ML](https://github.com/snowmoonml/snowmoon-engine) on `PATH` as
-`snowmoon`. Run `make install` from the engine checkout. The engine and
+[Snowmoon ML](https://github.com/snowmoonml/snowmoonml) on `PATH` as
+`snowmoon`. Run `./install` from the engine checkout. The engine and
 Notebook both install into `$HOME/.local` by default. Add `$HOME/.local/bin`
 to `PATH` if needed.
 
@@ -205,7 +205,7 @@ heartbeat during a busy cell.
 
 ## Rich output
 
-For tensor previews, install [Snowmoon ML](https://github.com/snowmoonml/snowmoon-engine)
+For tensor previews, install [Snowmoon ML](https://github.com/snowmoonml/snowmoonml)
 on LuaJIT's module path. When using a checkout, set
 `LUA_PATH='/absolute/path/to/snowmoon-engine/?.lua;;'` before launching the
 bridge or kernel. The absolute path works from any notebook workspace.

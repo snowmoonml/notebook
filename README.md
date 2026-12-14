@@ -6,7 +6,7 @@ your work as `.ipynb` or HTML.
 
 ## Install
 
-Put the [Snowmoon ML](https://github.com/snowmoonml/snowmoon-engine) CLI
+Put the [Snowmoon ML](https://github.com/snowmoonml/snowmoonml) CLI
 on `PATH` as `snowmoon`. Then, from the Notebook checkout, install Notebook
 and its build dependencies in one step.
 
