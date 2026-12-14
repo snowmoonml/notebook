@@ -2,7 +2,16 @@
 
 See the [README](../README.md) for the quickest way to launch a notebook.
 
-## One-command install
+## Install
+
+To launch the browser notebook, put the CLI from
+[Snowmoon ML](https://github.com/snowmoonml/snowmoon-engine) on `PATH` as
+`snowmoon`. From an engine checkout with the CLI, run `make install-cli`
+and add the absolute path to `build/install/bin` to `PATH`. After installing
+Notebook, add its `bin` directory to `PATH` as well. The default is
+`$HOME/.local/bin`.
+
+### Install a prebuilt release
 
 The installer selects a release archive for the operating system and CPU,
 checks its SHA-256, and installs the two launchers under `$HOME/.local/bin`.
@@ -15,17 +24,18 @@ For a public GitHub repository, the installer can be fetched directly.
 curl -fsSL https://raw.githubusercontent.com/snowmoonml/notebook/main/install.sh | bash
 ```
 
-While this repo is private, use the authenticated GitHub CLI command in the
-[README](../README.md). For an offline install, keep the archive and its
-`.sha256` file together and pass the archive to the installer. Both forms
-accept `--prefix DIR`.
+For a private repository, authenticate GitHub CLI with access to the repo.
+
+```sh
+gh api --hostname github.com -H 'Accept: application/vnd.github.raw+json' repos/snowmoonml/notebook/contents/install.sh | bash
+```
+
+For an offline install, keep the archive and its `.sha256` file together
+and pass the archive to the installer. The installer accepts `--prefix DIR`.
 
 ```sh
 ./install.sh --archive ./snowmoon-notebook-darwin-arm64.tar.gz
 ```
-
-If `$HOME/.local/bin` is outside your `PATH`, launch Notebook with
-`"$HOME/.local/bin/snowmoon-notebook"` or add the directory to `PATH`.
 
 ## Build from source
 
@@ -77,7 +87,7 @@ module path available in the shell that launches Notebook.
 cmake --install build/browser --prefix "$HOME/.local" --component SnowmoonRuntime
 export PATH="$HOME/.local/bin:$PATH"
 export LUA_PATH="$PWD/build/rocks/share/lua/5.1/?.lua;${LUA_PATH:-;}"
-snowmoon-notebook
+snowmoon notebook
 ```
 
 The bridge serves a local loopback address. Lua cells run with your OS
@@ -100,32 +110,6 @@ jupyter kernelspec install --user build/kernelspec/snowmoon-lua
 Select **Snowmoon LuaJIT** in Jupyter. Keep dkjson on the module path in the
 environment that launches Jupyter. Node.js, pnpm, and nlohmann_json are
 needed for the browser bridge build only.
-
-### Run the tests
-
-Use `ctest --test-dir build/browser --output-on-failure` after building the
-browser app, or point CTest at `build/kernel` for the standalone build. Export
-`LUA_PATH` as shown above if using checkout-local dkjson. The suite tests
-signed Jupyter messages, kernel execution, interrupts, and the installed
-launcher. Use `-DSNOWMOON_ML_DIR=/path/to/snowmoon-engine` at configure time
-to add the tensor integration test.
-
-### Build a release archive
-
-Build natively on the platform the archive targets. The build fetches and
-bundles dkjson in the archive.
-
-```sh
-make build BROWSER_BUILD=build/release BUNDLE_DKJSON=1 \
-  CMAKE_ARGS='-DCMAKE_BUILD_TYPE=Release -DSNOWMOON_PORTABLE=ON'
-./scripts/package-release.sh build/release
-```
-
-Upload both the archive and its matching `.sha256` file from `build/releases/`
-to the same GitHub release. The asset name includes the operating system and
-CPU architecture. Build on the oldest OS version you intend to support and
-use native libraries compatible with that version. Verify each archive on its
-target before publishing it.
 
 ### Use Snowmoon ML
 
@@ -183,11 +167,14 @@ New notebooks target the `snowmoon-lua` kernelspec.
 
 ## Existing-folder workspace
 
-Start the bridge with an existing project folder:
+Start Notebook with an existing project folder.
 
 ```sh
-./build/snowmoon-bridge 8765 --workspace "/path/to/project"
+snowmoon notebook --workspace "/path/to/project"
 ```
+
+From the checkout, the development equivalent is
+`make run WORKSPACE="/path/to/project"`.
 
 Open the sidebar from the button beside the Snowmoon logo, then select **Project files**.
 Click a folder to navigate, use **Back** to go up one level, or filter the current folder by name. Use **Import files**

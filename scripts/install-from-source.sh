@@ -108,10 +108,14 @@ main() {
     "$prefix/bin/snowmoon-kernel" --kernelspec >/dev/null
 
     printf '\nInstalled Snowmoon Notebook in %s/bin\n' "$prefix"
+    if ! command -v snowmoon >/dev/null 2>&1; then
+        printf '%s\n' 'Install the Snowmoon CLI and add it to PATH.'
+    fi
     case ":$PATH:" in
-        *":$prefix/bin:"*) printf '%s\n' 'Run snowmoon-notebook' ;;
-        *) printf 'Run %q\n' "$prefix/bin/snowmoon-notebook" ;;
+        *":$prefix/bin:"*) ;;
+        *) printf 'Add %q to PATH.\n' "$prefix/bin" ;;
     esac
+    printf '%s\n' 'Run snowmoon notebook'
 }
 
 main "$@"

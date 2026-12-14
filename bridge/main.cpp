@@ -324,7 +324,7 @@ int main(int argc, char** argv)
             std::string_view arg(argv[index]);
             if (arg == "-h" || arg == "--help")
             {
-                std::cout << "Usage: snowmoon-notebook [--port PORT] [--workspace DIRECTORY]\n"
+                std::cout << "Usage: snowmoon notebook [--port PORT] [--workspace DIRECTORY]\n"
                              "Starts the local LuaJIT notebook. The default port is 8765.\n";
                 return 0;
             }

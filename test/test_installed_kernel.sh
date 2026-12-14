@@ -11,7 +11,7 @@ prefix="$scratch/relocated prefix"
 mv "$scratch/original prefix" "$prefix"
 if [ "${5:-OFF}" = ON ]; then
     output=$("$prefix/$4/snowmoon-notebook" --help)
-    case "$output" in 'Usage: snowmoon-notebook '*) ;; *) printf '%s\n' "$output" >&2; exit 1 ;; esac
+    case "$output" in 'Usage: snowmoon notebook '*) ;; *) printf '%s\n' "$output" >&2; exit 1 ;; esac
 fi
 if [ -n "${6:-}" ]; then
     (unset LUA_PATH LUA_INIT LUA_INIT_5_1; "$prefix/$4/snowmoon-kernel" --kernelspec) > "$scratch/bundled-kernel.json"
