@@ -1,49 +1,46 @@
-/* Palette mirrors the Snowmoon docs (Fern Radix gray and accent scales:
-   accent-primary #304E86 in light, #8CAEEA in dark). */
-
 :root {
   color-scheme: light;
-  --page: #ffffff;
-  --text: #202020;
-  --muted: #646464;
-  --soft: #838383;
-  --line: #e0e0e0;
-  --line-strong: #cecece;
-  --surface: #f9f9f9;
-  --surface-hover: #f0f0f0;
-  --button-bg: #304e86;
-  --button-text: #ffffff;
-  --button-hover: #213e75;
-  --accent: #304e86;
-  --focus: #3766c0;
-  --window-bg: #111111;
-  --window-border: #d9d9d9;
-  --window-bar-border: #2a2a2a;
-  --window-dot: #484848;
-  --window-title: #b4b4b4;
+  --page: #fff;
+  --text: #0d0f12;
+  --muted: #616670;
+  --soft: #858a94;
+  --line: #e7e8eb;
+  --line-strong: #d6d8dd;
+  --surface: #fafafa;
+  --surface-hover: #f1f2f4;
+  --button-bg: #111214;
+  --button-text: #fff;
+  --button-hover: #2a2d32;
+  --accent: #5c95d3;
+  --focus: #5c95d3;
+  --window-bg: #1b1e21;
+  --window-border: #d9dce2;
+  --window-bar-border: #2c3035;
+  --window-dot: #40454b;
+  --window-title: #8f959e;
   --code-font: ui-monospace, "SF Mono", Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --page: #000000;
-    --text: #eeeeee;
-    --muted: #b4b4b4;
-    --soft: #7b7b7b;
-    --line: #2a2a2a;
-    --line-strong: #484848;
-    --surface: #111111;
-    --surface-hover: #222222;
-    --button-bg: #8caeea;
-    --button-text: #111111;
-    --button-hover: #81a3de;
-    --accent: #8caeea;
-    --focus: #94b6f2;
-    --window-bg: #111111;
-    --window-border: #3a3a3a;
-    --window-bar-border: #2a2a2a;
-    --window-dot: #484848;
-    --window-title: #b4b4b4;
+    --page: #0f1114;
+    --text: #f2f3f4;
+    --muted: #a1a6ae;
+    --soft: #7d838c;
+    --line: #262a2f;
+    --line-strong: #383d44;
+    --surface: #171a1d;
+    --surface-hover: #202428;
+    --button-bg: #f3f4f5;
+    --button-text: #111214;
+    --button-hover: #dcdde0;
+    --accent: #8db8e6;
+    --focus: #8db8e6;
+    --window-bg: #1b1e21;
+    --window-border: #33383e;
+    --window-bar-border: #2c3035;
+    --window-dot: #484d54;
+    --window-title: #a2a8b1;
   }
 }

@@ -2,28 +2,25 @@
 /* SPDX-FileCopyrightText: Copyright 2026 Marimo. All rights reserved. */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-/* Palette mirrors the Snowmoon docs (Fern Radix gray and accent scales:
-   accent-primary #304E86 in light, #8CAEEA in dark). */
-
 :root {
   color-scheme: light;
   font: 15px/1.5 system-ui, sans-serif;
   /* Modified by Snowmoon; see third-party/editor-notice.txt for the upstream palette. */
-  --page: #ffffff;
-  --panel: #ffffff;
-  --sidebar: #fcfcfc;
+  --page: #fff;
+  --panel: #fff;
+  --sidebar: #f7f7f7;
   --sidebar-item: var(--hover);
-  --editor: #ffffff;
-  --text: #202020;
-  --muted: #646464;
-  --border: #e0e0e0;
-  --button: #f0f0f0;
-  --hover: #e8e8e8;
-  --accent: #304e86;
-  --selected: #e4f3ff;
-  --selected-text: #1c386e;
-  --action-border: #b1d2ff;
-  --action-hover: #d7ebff;
+  --editor: #fff;
+  --text: hsl(222.2deg 47.4% 11.2%);
+  --muted: hsl(215.4deg 16.3% 46.9%);
+  --border: hsl(214.3deg 31.8% 91.4%);
+  --button: hsl(210deg 40% 96.1%);
+  --hover: #e9e9e9;
+  --accent: #526a92;
+  --selected: #eaf0f8;
+  --selected-text: #3d547b;
+  --action-border: #c7d4e6;
+  --action-hover: #dce7f5;
   --success: #195938;
   --stale: #9e6c00;
   --changed-border: #ba8a00;
@@ -35,52 +32,52 @@
   --sidebar-width: 212px;
   --header-height: 44px;
   --code-font: ui-monospace, "SF Mono", Consolas, monospace;
-  --code-text: #24292e;
-  --code-comment: #646464;
-  --code-caret: #24292e;
-  --code-line: #e4f3ff66;
-  --code-selection: #d7ebff;
-  --code-string: #22863a;
-  --code-number: #1976d2;
-  --code-keyword: #d32f2f;
-  --code-operator: #d32f2f;
-  --code-name: #6f42c1;
+  --code-text: #000;
+  --code-comment: #708090;
+  --code-caret: #000;
+  --code-line: #cceeff44;
+  --code-selection: #d7d4f0;
+  --code-string: #a11;
+  --code-number: #164;
+  --code-keyword: #708;
+  --code-operator: #a2f;
+  --code-name: #05a;
   background: var(--page);
   color: var(--text);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #000000;
+  --page: #15171a;
   --panel: var(--page);
-  --sidebar: #111111;
+  --sidebar: #1b1e21;
   --sidebar-item: var(--hover);
-  --editor: #111111;
-  --text: #eeeeee;
-  --muted: #b4b4b4;
-  --border: #313131;
-  --button: #222222;
-  --hover: #2a2a2a;
-  --accent: #8caeea;
-  --selected: #15233c;
-  --selected-text: #d5e2f8;
-  --action-border: #2f4876;
-  --action-hover: #1b2f54;
+  --editor: var(--page);
+  --text: #d7d8d8;
+  --muted: #969798;
+  --border: #393e42;
+  --button: #212528;
+  --hover: #2b2f33;
+  --accent: #94bce5;
+  --selected: #26303d;
+  --selected-text: var(--accent);
+  --action-border: #3d4f65;
+  --action-hover: #303f53;
   --success: var(--accent);
   --stale: #f4e4a6;
   --changed-border: #d9c88b;
   --changed-button: #3b3526;
   --error: #ffaaa3;
-  --code-text: #eeffff;
-  --code-comment: #7b7b7b;
-  --code-caret: #8caeea;
-  --code-line: #15233c99;
-  --code-selection: #1b2f54;
-  --code-string: #c3e88d;
-  --code-number: #f78c6c;
-  --code-keyword: #89ddff;
-  --code-operator: #89ddff;
-  --code-name: #82aaff;
+  --code-text: var(--text);
+  --code-comment: var(--muted);
+  --code-caret: var(--accent);
+  --code-line: #1e2326;
+  --code-selection: #364b65;
+  --code-string: var(--accent);
+  --code-number: #dec692;
+  --code-keyword: #c7b5e6;
+  --code-operator: #a8bec5;
+  --code-name: #bacbd9;
 }
 
 * { box-sizing: border-box; }
