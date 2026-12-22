@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
 #pragma once
 
 #include <filesystem>
@@ -20,7 +23,9 @@ namespace snowmoon
 
         nlohmann::json execute(const std::string& code, const output_sink& output,
                                const std::function<bool()>& stop_requested);
-        bool update_slider(const std::string& comm_id, double value, const output_sink& output);
+        nlohmann::json complete(const std::string& code, int cursor,
+                                const std::function<bool()>& stop_requested);
+        bool update_widget(const std::string& comm_id, const nlohmann::json& value, const output_sink& output);
 
     private:
         struct connection;

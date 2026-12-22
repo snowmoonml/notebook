@@ -126,6 +126,10 @@ LuaJIT session, while **Restart and run all** starts a fresh one. Choose
 **Run from here** in a Lua cell's actions menu to run it and the Lua cells
 below it. To move focus out of a cell editor, press **Escape** then **Tab**.
 
+The Lua editor offers autocomplete for globals, Lua keywords, loaded module
+names, and dotted table or module fields such as `sm.nn.Li` or
+`snowmoon.sl`. Press **Ctrl+Space** to request completions explicitly.
+
 By default, **Stop** restarts the kernel. Set `SNOWMOON_INTERRUPTIBLE=1`
 before starting the bridge to let Lua code stop cooperatively and preserve
 session state. This mode runs LuaJIT in interpreter mode and falls back to
@@ -176,8 +180,16 @@ From the checkout, the development equivalent is
 `make run WORKSPACE="/path/to/project"`.
 
 Open the sidebar from the button beside the Snowmoon logo, then select **Project files**.
-Click a folder to navigate, use **Back** to go up one level, or filter the current folder by name. Use **Import files**
-to add files to the current subfolder, **Copy** for a relative path, or
+The sidebar starts on **Cells** when the page opens. Opening a notebook from
+**Project files** keeps that tab selected and highlights the current notebook.
+Drag the sidebar's right edge, or focus the resize rail and use Left/Right, to
+resize it. The width is stored in browser storage and restored on reload.
+Click a folder to navigate, use **Back** to go up one level, or filter the current folder by name. Use **New file**
+(the plus button) to name and create a file; names ending in `.ipynb` receive a
+valid starter notebook, and other files start empty. Use **Project options**
+(three dots) → **New folder** to name and create a folder in the current
+subfolder. The sidebar stays on **Project files** while you work with files,
+and newly created items are selected and scrolled into view. Use **Import files** to add files, **Copy** for the full filesystem path, or
 the download icon to download a file. Click an `.ipynb` name to open it directly in the
 editor. **Save** lets you choose a destination for edits to notebooks opened from the
 sidebar. Imports preserve existing files with the same
@@ -197,11 +209,11 @@ Each process owns one persistent LuaJIT state. `print`, `io.write`,
 and runtime errors are sent back as error replies. An expression or an
 explicit `return` displays each scalar and tensor result in order. For example, set
 `x = 2 + 3` in one cell and run `x * 10` in the next to display `50`.
-Interactive stdin and code completion are outside the current scope.
+Interactive stdin, local-variable completion, and signature help are outside the current scope.
 
 The Lua test client sends signed requests over real ZeroMQ sockets to a
-separate kernel process. It checks execution, output, slider comms, and the
-heartbeat during a busy cell.
+separate kernel process. It checks execution, output, rich display, widgets,
+tensor previews, completion and inspection, and the heartbeat during a busy cell.
 
 ## Rich output
 
@@ -244,34 +256,93 @@ node test/shakespeare_project.cjs build/snowmoon-bridge /path/to/snowmoon-engine
 ```
 
 The check stages the example and corpus in a temporary workspace and verifies
-the engine module resolves from the installed tree. It exercises streamed
-training logs, checkpoint resume, HTML export, and reopening the exported
-`.ipynb`. The report directory holds both exports and the update-80 checkpoint.
+the engine module resolves from the installed tree. It checks streamed
+training logs, HTML export, and reopening the exported `.ipynb`. A second
+notebook starts a fresh kernel, loads the update-80 checkpoint, and compares
+the next 40 updates and final validation loss against the original run. The
+report directory holds both exports and the update-80 checkpoint.
 Set `SNOWMOON_KERNEL_LAUNCHER` to an installed launcher to exercise that kernel
 with the browser bridge.
+
+A faster browser check covers typed tensor previews, rich outputs, widgets,
+rerunning from a cell, and HTML export against an engine checkout:
+
+```sh
+NODE_PATH="$PWD/build/browser-test/node_modules" \
+SNOWMOON_TEST_CHROME="/path/to/chrome" \
+node test/tour_project.cjs build/browser/snowmoon-bridge /path/to/snowmoon-engine \
+    /path/to/dkjson.lua
+```
+
+Run every example notebook in a clean workspace with:
+
+```sh
+NODE_PATH="$PWD/build/browser-test/node_modules" \
+SNOWMOON_TEST_CHROME="/path/to/chrome" \
+node test/examples_project.cjs build/browser/snowmoon-bridge /path/to/snowmoon-engine \
+    /path/to/dkjson.lua
+```
 
 [Shakespeare LayerNorm memory](../examples/shakespeare-layer-norm-memory.ipynb)
 compares the training speed and allocation peaks of the centered-value and
 row-statistics paths. Open it in the engine's extracted LayerNorm comparison
 directory. It checks that both training traces and validation scores match.
 
+The self-contained [Snowmoon ML tour](../examples/snowmoon-tour.ipynb) exercises
+the current engine API inside Notebook: typed tensors and views, autograd,
+`sm.vmap`, custom gradients, modules, widgets, and rich output. Open the
+`examples` folder as a workspace and use **Run all**, or copy the notebook into
+your own project.
+
+The benchmark review examples look for their report and checkpoint files in the
+current workspace first. In a local engine checkout with
+`build/release-checks` artifacts, they fall back to the matching fixture
+directory there, so opening the `examples` folder and choosing **Run all** works
+without copying files. Otherwise the notebook reports which file is missing.
+
 Use `require("snowmoon")` for the ML library. Returning a tensor publishes a
-bounded preview with shape, dtype, device, and values. The preview is saved
-with the notebook and included in HTML exports.
+bounded preview with shape, dtype, device, and values. Previews support every
+Snowmoon dtype (`float32`, `float64`, `float16`, `bfloat16`, `int32`, `int64`,
+and `bool`), strided and offset views, empty and symbolic tensors, and
+`requires_grad` metadata. CPU, CUDA, Metal, and ROCm tensors can all be
+inspected; small tensors read in bulk and large accelerator tensors are sampled
+without copying the whole value. `print(tensor)` writes the same bounded table
+to the cell stream. The preview is saved with the notebook and included in
+HTML exports.
 
 ```lua
 local sm = require("snowmoon")
 local matrix = sm.tensor({1, 2, 3, 4, 5, 6}, {2, 3})
-return matrix:transpose(1, 2)
+return matrix:transpose(1, 2), sm.tensor({true, false}, nil, {dtype = "bool"})
 ```
 
-Call `snowmoon.display(mime_type, payload)` in a cell. JSON is parsed into
-structured Jupyter output. For images, the payload is an already base64-encoded
-PNG or JPEG. A client can choose how to render the output.
+Returning a non-empty plain Lua table publishes a bounded JSON preview with
+limited depth, entries, and string length; cycles are marked. Results such as
+`tensor:to_table()` can be inspected without another display call.
+
+Call `snowmoon.display(mime_type, payload)` in a cell. Supported MIME types are
+`application/json`, `text/plain`, `text/markdown`, `text/html`, `image/png`,
+`image/jpeg`, and `image/svg+xml`. JSON is parsed into structured Jupyter
+output. PNG and JPEG payloads are already base64-encoded strings; SVG payloads
+are SVG XML. Markdown is rendered in Notebook and HTML exports. HTML passes
+through an allowlist sanitizer that keeps text, tables, lists, links, and basic
+formatting while removing scripts, styles, forms, embedded content, and event
+handlers. A client can choose how to render the output.
 
 ```lua
 snowmoon.display("application/json", [[{"kind":"line","values":[3,2,1]}]])
+snowmoon.display("text/markdown", "**Loss** is falling.")
+snowmoon.display("text/html", "<table><tr><td>ok</td></tr></table>")
 -- snowmoon.display("image/png", base64_png)
+-- snowmoon.display("image/svg+xml", svg_xml)
+```
+
+`snowmoon.table(columns, rows, title)` publishes a table with optional caption
+for metrics, schedules, and profiling reports. Pass up to 32 column names and
+256 rows of strings, finite numbers, or booleans.
+
+```lua
+snowmoon.table({"epoch", "loss"}, {{1, 0.42}, {2, 0.31}}, "Validation")
 ```
 
 `snowmoon.plot(values, title)` draws a line plot. Pass a Lua array of finite
@@ -327,22 +398,38 @@ split alignment. Use `split-1`, `split-2`, `packed-1`, and `packed-2` for dense
 versus packed split alignment. The notebook compares latency, throughput, and
 GPU memory while checking the validation checkpoints agree.
 
-## Slider
+## Widgets
 
 ```lua
 gain = snowmoon.slider("Gain", 0, 10, 1, 3) -- label, min, max, step, initial
--- In a later cell:
-print(gain:get())
+epochs = snowmoon.number("Epochs", 1, 100, 1, 20) -- bounded numeric field
+autocast = snowmoon.toggle("Quiet mode", false)
+optimizer = snowmoon.select("Optimizer", { "SGD", "AdamW" }, "AdamW")
+label = snowmoon.text("Run label", "baseline")
+
+-- In later cells:
+print(gain:get(), epochs:get(), autocast:get(), optimizer:get(), optimizer:index(), label:get())
 gain:set(5)
+autocast:set(true)
+optimizer:set("SGD") -- or set(1) for the first option
 ```
 
 The built-in browser frontend sends changes over a Jupyter comm and
-updates its readout when Lua changes the value. Labels identify sliders
-within a session, so rerunning the defining cell preserves the value.
-Rerun downstream cells to use the new value.
+updates each widget when Lua changes its value. Numeric widgets clamp to
+their range and snap to their step. A select widget takes 1 to 64 unique
+nonempty string options; `get()` returns the selected option and `index()`
+returns its position. Toggle widgets use Lua booleans. Text widgets take a
+string up to 500 characters.
+
+Widgets are identified by type and label within a session, so rerunning the
+defining cell preserves the current value and reuses the same comm. Rerun
+downstream cells to use the new values. Resetting or restarting the kernel
+deactivates existing widgets until their cells run again. A session can hold
+up to 64 widgets.
 
 ## Attribution
 
 Earlier versions adapted xeus-lua at commit `757dc51` under the BSD 3-Clause
-license. The current kernel implements the Jupyter wire protocol in LuaJIT.
+license. The current LuaJIT kernel uses the [Apache License 2.0](../LICENSE).
+The [original BSD notice](../LICENSE-BSD-3-Clause) accompanies the distribution.
 See the [editor attribution](../third-party/editor-notice.txt) for the bundled editor.

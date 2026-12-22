@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
 import { micromark } from "micromark";
 import type { NotebookDocument } from "./ipynb";
 import { displayOutput } from "./output";
@@ -27,10 +30,19 @@ export function exportHtml(notebook: NotebookDocument, name: string): string {
       if (output.kind === "tensor") {
         const rows = output.rows.map((row) => `<tr>${row.map((value) => `<td>${escape(value)}</td>`).join("")}</tr>`);
         const grid = rows.length ? `<table aria-label="Tensor values"><tbody>${rows.join("")}</tbody></table>` : "";
-        const note = output.omitted ? `<small>${output.omitted} values omitted</small>`
+        const note = output.symbolic ? "<small>Symbolic tensor</small>"
+          : output.omitted ? `<small>${output.omitted} values omitted</small>`
           : rows.length === 0 ? "<small>Empty tensor</small>" : "";
         return `<figure class="tensor"><figcaption>${escape(output.label)}</figcaption>${grid}${note}</figure>`;
       }
+      if (output.kind === "table") {
+        const header = output.columns.map((column) => `<th>${escape(column)}</th>`).join("");
+        const rows = output.rows.map((row) => `<tr>${row.map((value) => `<td>${escape(value)}</td>`).join("")}</tr>`).join("");
+        const caption = output.title ? `<figcaption>${escape(output.title)}</figcaption>` : "";
+        return `<figure class="table">${caption}<table><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></figure>`;
+      }
+      if (output.kind === "html") return `<div class="html">${output.html}</div>`;
+      if (output.kind === "markdown") return `<div class="markdown">${renderMarkdown(output.text)}</div>`;
       if (output.kind === "error") {
         const trace = output.trace ? `<details><summary>Stack trace</summary><pre>${escape(output.trace)}</pre></details>` : "";
         return `<pre class="error">${escape(output.message)}</pre>${trace}`;
@@ -54,8 +66,14 @@ export function exportHtml(notebook: NotebookDocument, name: string): string {
   .error { color: light-dark(#a92129, #ffaaa3); }
   img { max-width: 100%; }
   .tensor { margin-inline: 0; overflow-x: auto; }
-  .tensor table { border-collapse: collapse; margin-block: .3rem; }
-  .tensor td { border: 1px solid GrayText; padding: .2rem .6rem; text-align: right; font-family: monospace; }
+  .tensor table, .table table { border-collapse: collapse; margin-block: .3rem; }
+  .tensor td, .table td, .table th { border: 1px solid GrayText; padding: .2rem .6rem; text-align: right; font-family: monospace; }
+  .table { margin-inline: 0; overflow-x: auto; }
+  .table th { background: color-mix(in srgb, GrayText 16%, transparent); }
+  .markdown :first-child { margin-top: 0; }
+  .html { overflow-x: auto; }
+  .html table { border-collapse: collapse; margin-block: .3rem; }
+  .html td, .html th { border: 1px solid GrayText; padding: .2rem .6rem; }
 </style>
 <main>
 <h1>${escape(name)}</h1>

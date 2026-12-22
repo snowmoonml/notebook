@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+# SPDX-License-Identifier: Apache-2.0
+
 set(prefix "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
 set(bundle "${prefix}/@kernel_install_dir@")
 set(notices "${prefix}/@CMAKE_INSTALL_DATADIR@/licenses/snowmoon-notebook/runtime")

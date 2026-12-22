@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+# SPDX-License-Identifier: Apache-2.0
+
 set -euo pipefail
 
 fail() { printf 'Snowmoon Notebook: %s\n' "$*" >&2; exit 1; }

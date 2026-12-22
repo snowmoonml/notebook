@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
 import { exportHtml } from "./html";
 import { isObject, readNotebook, writeNotebook, type NotebookDocument } from "./ipynb";
 

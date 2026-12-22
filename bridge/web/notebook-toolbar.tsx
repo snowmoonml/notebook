@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { FileState } from "./documents/files";
 

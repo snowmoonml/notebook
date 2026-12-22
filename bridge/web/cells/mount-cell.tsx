@@ -1,9 +1,12 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
 import { createPortal, flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { InsertControls } from "./insert-controls";
 import { NotebookCell, type CellKind } from "./notebook-cell";
-import type { CellInput } from "./cell-editor";
-import type { OutputItem } from "./cell-output";
+import type { CellInput, CompletionResultData } from "./cell-editor";
+import type { OutputItem, WidgetValue } from "./cell-output";
 import type { RunState } from "./run-button";
 
 interface Options {
@@ -17,11 +20,12 @@ interface Options {
   onMove(direction: -1 | 1): void;
   onDuplicate(): void;
   onInsert(kind: CellKind): void;
-  onSlider(id: string, value: number): Promise<void>;
+  onWidget(id: string, value: WidgetValue): Promise<void>;
+  onComplete(code: string, cursor: number): Promise<CompletionResultData>;
 }
 
 export function mountCell(host: HTMLElement, gap: HTMLElement, {
-  kind, index, code, onRun, onRunFromHere, onDelete, onChange, onMove, onDuplicate, onInsert, onSlider,
+  kind, index, code, onRun, onRunFromHere, onDelete, onChange, onMove, onDuplicate, onInsert, onWidget, onComplete,
 }: Options) {
   const root = createRoot(host);
   let input: CellInput | undefined;
@@ -38,7 +42,7 @@ export function mountCell(host: HTMLElement, gap: HTMLElement, {
         <NotebookCell kind={kind} index={index} code={code} status={status} elapsedMs={elapsedMs}
           disabled={disabled} selected={selected}
           onRun={onRun} onRunFromHere={onRunFromHere} onDelete={onDelete} onChange={onChange}
-          onMove={onMove} onDuplicate={onDuplicate} onMount={onMount} output={output} onSlider={onSlider} />
+          onMove={onMove} onDuplicate={onDuplicate} onMount={onMount} output={output} onWidget={onWidget} onComplete={onComplete} />
       </>,
     );
   }

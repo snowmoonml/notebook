@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+# SPDX-License-Identifier: Apache-2.0
+
 cmake_minimum_required(VERSION 3.24)
 project(snowmoon-notebook LANGUAGES C)
 
@@ -39,7 +42,7 @@ install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/installed/snowmoon-kernel"
     DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT "${notebook_install_component}")
 install(PROGRAMS "${pinned_luajit}" DESTINATION "${kernel_install_dir}" RENAME luajit COMPONENT "${notebook_install_component}")
 install(TARGETS snowmoon-kernel-native LIBRARY DESTINATION "${kernel_install_dir}" COMPONENT "${notebook_install_component}")
-install(FILES kernel-lua/main.lua kernel-lua/tensor_preview.lua
+install(FILES kernel-lua/main.lua kernel-lua/tensor_preview.lua kernel-lua/table_preview.lua
     DESTINATION "${kernel_install_dir}" COMPONENT "${notebook_install_component}")
 install(DIRECTORY kernel-lua/snowmoon_kernel DESTINATION "${kernel_install_dir}"
     COMPONENT "${notebook_install_component}" FILES_MATCHING PATTERN "*.lua")
@@ -51,7 +54,8 @@ if(SNOWMOON_DKJSON_FILE)
     install(FILES "${SNOWMOON_DKJSON_FILE}" DESTINATION "${kernel_install_dir}"
         RENAME dkjson.lua COMPONENT "${notebook_install_component}")
 endif()
-install(FILES LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/snowmoon-notebook" COMPONENT "${notebook_install_component}")
+install(FILES LICENSE LICENSE-BSD-3-Clause
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/snowmoon-notebook" COMPONENT "${notebook_install_component}")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/build/luajit/${luajit_revision}/source/COPYRIGHT"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/snowmoon-notebook"
     RENAME LuaJIT-COPYRIGHT COMPONENT "${notebook_install_component}")

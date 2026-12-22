@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+-- SPDX-License-Identifier: Apache-2.0
+
 package.path = "kernel-lua/?.lua;" .. package.path
 local transport = require("snowmoon_kernel.transport")
 local connection = require("snowmoon_kernel.connection")

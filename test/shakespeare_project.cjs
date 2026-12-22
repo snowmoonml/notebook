@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { once } = require("node:events");
@@ -21,12 +24,44 @@ async function main() {
   let server, stopped, browser, serverError, serverOutput = "";
   try {
     const filename = "shakespeare-training.ipynb";
-    await fs.copyFile(path.join(__dirname, "../examples", filename), path.join(workspace, filename));
+    const example = JSON.parse(await fs.readFile(path.join(__dirname, "../examples", filename), "utf8"));
+    const replayFilename = "shakespeare-restart.ipynb";
+    example.cells.find((cell) => cell.id === "train").source += `
+local reference = assert(io.open('shakespeare-reference.log', 'wb'))
+for step = 81, 120 do
+    assert(reference:write(('%a %a\\n'):format(losses[step], norms[step])))
+end
+assert(reference:write(('%a\\n'):format(final_validation)))
+assert(reference:close())
+checkpoint_test_kernel_marker = true`;
+    await fs.writeFile(path.join(workspace, filename), JSON.stringify(example));
+    const replay = {
+      ...example,
+      cells: [example.cells.find((cell) => cell.id === "setup"), {
+        id: "verify-fresh-kernel", cell_type: "code", metadata: {}, execution_count: null, outputs: [],
+        source: `
+assert(checkpoint_test_kernel_marker == nil, 'expected a fresh LuaJIT environment')
+local resumed = new_training(data, config, 'cpu', 4, 4)
+resumed:load(checkpoint_path, 120)
+assert(resumed.step == 80, 'wrong checkpoint update')
+local reference = assert(io.open('shakespeare-reference.log', 'rb'))
+for step = 81, 120 do
+    local loss, norm = resumed:update()
+    assert(('%a %a'):format(loss, norm) == reference:read('*l'), 'replay diverged at ' .. step)
+end
+assert(('%a'):format(resumed:validation(4)) == reference:read('*l'), 'validation diverged')
+assert(reference:close())
+print('Fresh kernel matched all 40 resumed updates exactly')`,
+      }],
+    };
+    await fs.writeFile(path.join(workspace, replayFilename), JSON.stringify(replay));
     for (const file of [
       "examples/training_checkpoint.lua",
+      "examples/data_fingerprint.lua",
       "examples/tiny_gpt/shakespeare_data.lua",
       "examples/tiny_gpt/shakespeare_char_model.lua",
       "examples/tiny_gpt/shakespeare_char_training.lua",
+      "examples/tiny_gpt/shakespeare_checkpoint.lua",
       "build/tiny-shakespeare.txt",
     ]) {
       const target = path.join(workspace, file);
@@ -113,6 +148,15 @@ async function main() {
     await report.goto(pathToFileURL(htmlPath).href);
     await report.getByText("Checkpoint replay matched all 40 updates exactly", { exact: true }).waitFor();
     await report.getByRole("img", { name: /Shakespeare training loss/ }).waitFor();
+
+    await page.getByRole("tab", { name: "Project files" }).click();
+    await page.getByRole("button", { name: `Open notebook ${replayFilename}`, exact: true }).click();
+    await page.getByText("Opened from project", { exact: true }).waitFor();
+    await page.getByLabel("Notebook options").click();
+    await page.getByRole("button", { name: "Restart and run all", exact: true }).click();
+    const replayResult = page.getByText("Fresh kernel matched all 40 resumed updates exactly", { exact: true });
+    await replayResult.or(failure).first().waitFor();
+    assert(await replayResult.isVisible(), (await page.locator(".output").allInnerTexts()).join("\n"));
     assert.deepEqual(errors, []);
 
     await fs.mkdir(reports, { recursive: true });
@@ -120,7 +164,7 @@ async function main() {
     await fs.copyFile(htmlPath, path.join(reports, "shakespeare-results.html"));
     await fs.copyFile(checkpoint, path.join(reports, "shakespeare-project.chk"));
     console.log(log.split("\n").filter((line) => /^Update 120|^Validation/.test(line)).join("\n"));
-    console.log("PASS installed Snowmoon, 120 streamed updates, 40 exact resumed updates, and both notebook exports");
+    console.log("PASS installed Snowmoon, 120 streamed updates, 40 exact updates after a kernel restart, and both notebook exports");
   } catch (error) {
     if (serverOutput) console.error(serverOutput);
     throw error;

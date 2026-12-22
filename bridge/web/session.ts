@@ -1,9 +1,15 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
 type RecordValue = Record<string, unknown>;
 
+export type WidgetValue = string | number | boolean;
 type Request =
   | { type: "execute"; code: string }
   | { type: "reset" }
-  | { type: "slider"; id: string; value: number };
+  | { type: "widget"; id: string; value: WidgetValue }
+  | { type: "slider"; id: string; value: number }
+  | { type: "complete"; code: string; cursor: number };
 
 export type CellEvent =
   | { type: "stream"; content: { text: string; name: unknown } }
@@ -12,7 +18,14 @@ export type CellEvent =
   | { type: "execute_result"; content: { data: RecordValue; executionCount: number } }
   | { type: "comm_open" | "comm_msg"; content: RecordValue };
 
-type Completion = { succeeded: boolean; executionCount: number | null; elapsedMs?: number };
+type Completion = {
+  succeeded: boolean;
+  executionCount: number | null;
+  elapsedMs?: number;
+  matches?: string[];
+  cursorStart?: number;
+  cursorEnd?: number;
+};
 
 export class ExecutionStopped extends Error {
   constructor(readonly reset: boolean) {
@@ -71,7 +84,22 @@ export class NotebookSession {
           throw new Error(typeof message.message === "string" ? message.message : "Kernel bridge error");
         }
         if (message.type === "stopped") throw new ExecutionStopped(message.reset !== false);
-        if (message.type === "done" || message.type === "reset" || message.type === "slider_done") {
+        if (message.type === "complete_done") {
+          this.pending = undefined;
+          pending.resolve({
+            succeeded: message.status !== "error",
+            executionCount: null,
+            matches: Array.isArray(message.matches)
+              ? message.matches.filter((match): match is string => typeof match === "string") : [],
+            cursorStart: typeof message.cursor_start === "number" && Number.isSafeInteger(message.cursor_start)
+              ? message.cursor_start : undefined,
+            cursorEnd: typeof message.cursor_end === "number" && Number.isSafeInteger(message.cursor_end)
+              ? message.cursor_end : undefined,
+          });
+          return;
+        }
+        if (message.type === "done" || message.type === "reset" || message.type === "slider_done" ||
+            message.type === "widget_done") {
           this.pending = undefined;
           pending.resolve({
             succeeded: message.status !== "error",

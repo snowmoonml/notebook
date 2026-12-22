@@ -1,6 +1,23 @@
+-- SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+-- SPDX-License-Identifier: Apache-2.0
+
 local wire = require("snowmoon_kernel.wire")
 local widgets = require("snowmoon_kernel.widgets")
 local traceback, sethook, gethook = debug.traceback, debug.sethook, debug.gethook
+
+local function tensor_notice(tensor)
+    if tensor.symbolic then return "Symbolic tensor" end
+    if tensor.omitted > 0 then return ("%.0f values omitted"):format(tensor.omitted) end
+    if #tensor.rows == 0 then return "Empty tensor" end
+end
+
+local function tensor_text(tensor)
+    local lines = { tensor.label }
+    for _, row in ipairs(tensor.rows) do lines[#lines + 1] = table.concat(row, "\t") end
+    local notice = tensor_notice(tensor)
+    if notice then lines[#lines + 1] = notice end
+    return table.concat(lines, "\n")
+end
 
 local function tensor_bundle(tensor)
     local entities = { ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;" }
@@ -14,9 +31,7 @@ local function tensor_bundle(tensor)
         html[#html + 1] = "</tr>"
     end
     html[#html + 1] = "</tbody></table>"
-    local notice
-    if tensor.omitted > 0 then notice = ("%.0f values omitted"):format(tensor.omitted)
-    elseif #tensor.rows == 0 then notice = "Empty tensor" end
+    local notice = tensor_notice(tensor)
     if notice then
         plain[#plain + 1], html[#html + 1] = notice, "<p>" .. notice .. "</p>"
     end
@@ -44,16 +59,34 @@ local function failure(name, message, stack)
     return { status = "error", ename = name, evalue = text, traceback = lines }
 end
 
-return function(publish, preview, plot, poll_interrupt)
+local function dense_array(value)
+    if type(value) ~= "table" then return false end
+    local count = 0
+    for key in pairs(value) do
+        if type(key) ~= "number" or key < 1 or key % 1 ~= 0 then return false end
+        count = count + 1
+    end
+    return count == #value
+end
+
+return function(publish, preview, table_preview, plot, poll_interrupt)
     local count, silent = 0, false
     local session = {}
     local function emit(kind, data)
         if not silent then publish(kind, data) end
     end
 
+    local function printable(value)
+        if type(value) == "table" then
+            local ok, tensor = pcall(preview, value)
+            if ok and tensor then return tensor_text(tensor) end
+        end
+        return tostring(value)
+    end
+
     _G.print = function(...)
         local parts = {}
-        for i = 1, select("#", ...) do parts[i] = tostring((select(i, ...))) end
+        for i = 1, select("#", ...) do parts[i] = printable((select(i, ...))) end
         emit("stream", { name = "stdout", text = table.concat(parts, "\t") .. "\n" })
     end
     local function stream(name)
@@ -84,20 +117,78 @@ return function(publish, preview, plot, poll_interrupt)
         return flush()
     end
     io.read = function() error("interactive stdin is unavailable", 2) end
-    local slider
-    slider, session.comm, session.comm_info = widgets(emit)
-    _G.snowmoon = { display = function(mime, value)
-        assert(mime == "application/json" or mime == "image/png" or mime == "image/jpeg",
-            "unsupported display MIME type")
-        assert(type(value) == "string", "display payload must be a string")
-        local data = mime == "application/json" and wire.decode(value) or value
+
+    local widget_api = widgets(emit)
+    session.comm, session.comm_info = widget_api.handle, widget_api.info
+
+    local display_types = {
+        ["application/json"] = true,
+        ["application/vnd.snowmoon.table+json"] = true,
+        ["text/plain"] = true,
+        ["text/markdown"] = true,
+        ["text/html"] = true,
+        ["image/png"] = true,
+        ["image/jpeg"] = true,
+        ["image/svg+xml"] = true,
+    }
+    _G.snowmoon = {
+        slider = widget_api.slider,
+        toggle = widget_api.toggle,
+        select = widget_api.select,
+        number = widget_api.number,
+        text = widget_api.text,
+    }
+    function _G.snowmoon.display(mime, value)
+        assert(type(mime) == "string" and type(value) == "string", "display expects a MIME type and string payload")
+        assert(display_types[mime], "unsupported display MIME type")
+        local data = value
+        if mime == "application/json" or mime == "application/vnd.snowmoon.table+json" then
+            data = wire.decode(value)
+        end
         emit("display_data", { data = { [mime] = data }, metadata = wire.object() })
-    end }
-    _G.snowmoon.slider = slider
-    _G.snowmoon.plot = function(values, title)
+    end
+    function _G.snowmoon.table(columns, rows, title)
+        assert(dense_array(columns) and #columns >= 1 and #columns <= 32, "table needs 1 to 32 column names")
+        local copied_columns = {}
+        for index = 1, #columns do
+            local column = columns[index]
+            assert(type(column) == "string" and #column > 0 and #column <= 120,
+                "table column names must be nonempty strings up to 120 characters")
+            copied_columns[index] = column
+        end
+        assert(type(rows) == "table" and dense_array(rows) and #rows <= 256, "table needs at most 256 rows")
+        local copied_rows = {}
+        for row_index = 1, #rows do
+            local row = rows[row_index]
+            assert(dense_array(row) and #row == #copied_columns, "table rows must match the column count")
+            local copied_row = {}
+            for column_index = 1, #copied_columns do
+                local value = row[column_index]
+                local kind = type(value)
+                assert(kind == "string" or kind == "number" or kind == "boolean",
+                    "table cells must be strings, numbers, or booleans")
+                if kind == "string" then
+                    assert(#value <= 200, "table cells must be at most 200 characters")
+                elseif kind == "number" then
+                    assert(value == value and math.abs(value) < math.huge, "table cells must be finite numbers")
+                end
+                copied_row[column_index] = value
+            end
+            copied_rows[row_index] = copied_row
+        end
+        assert(title == nil or (type(title) == "string" and #title <= 200), "invalid table title")
+        local payload = { columns = copied_columns, rows = copied_rows }
+        if title ~= nil then payload.title = title end
+        local label = title or ("Table (%d rows × %d columns)"):format(#copied_rows, #copied_columns)
+        emit("display_data", { data = {
+            ["application/vnd.snowmoon.table+json"] = payload,
+            ["text/plain"] = label,
+        }, metadata = wire.object() })
+    end
+    function _G.snowmoon.plot(values, title)
         emit("display_data", { data = plot(values, title), metadata = wire.object() })
     end
-    _G.snowmoon.audio = function(path, title)
+    function _G.snowmoon.audio(path, title)
         assert(type(path) == "string" and (title == nil or (type(title) == "string" and #title <= 200)),
             "expected a WAV path and an optional title")
         local file = assert(io.open(path, "rb"))
@@ -139,8 +230,13 @@ return function(publish, preview, plot, poll_interrupt)
                     if kind == "string" or kind == "number" or kind == "boolean" then
                         data = { ["text/plain"] = tostring(value) }
                     elseif kind == "table" then
-                        local tensor = preview(value)
-                        if tensor then data = tensor_bundle(tensor) end
+                        local tensor_ok, tensor = pcall(preview, value)
+                        if tensor_ok and tensor then
+                            data = tensor_bundle(tensor)
+                        elseif table_preview then
+                            local table_ok, preview_data = pcall(table_preview, value)
+                            if table_ok then data = preview_data end
+                        end
                     end
                     if data then
                         publish("execute_result", { data = data, metadata = wire.object(), execution_count = count })

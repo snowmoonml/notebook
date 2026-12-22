@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
 #include "assets.hpp"
 #include "kernel_session.hpp"
 #include "workspace.hpp"
@@ -235,20 +238,43 @@ namespace
                     event.at("content").value("ename", "") == "KeyboardInterrupt") return;
                 if (!send(connection, event)) throw std::runtime_error("Browser disconnected");
             };
-            if (request["type"] == "slider")
+            const bool slider_request = request["type"] == "slider";
+            if (slider_request || request["type"] == "widget")
             {
                 const auto id = request.find("id");
                 const auto value = request.find("value");
-                if (!kernel || id == request.end() || !id->is_string() ||
-                    value == request.end() || !value->is_number())
-                    return {{"type", "bridge_error"}, {"message", "Invalid slider update"}};
+                if (!kernel || id == request.end() || !id->is_string() || value == request.end())
+                    return {{"type", "bridge_error"}, {"message", "Invalid widget update"}};
                 const auto& comm = id->get_ref<const std::string&>();
-                const auto number = value->get<double>();
-                if (comm.size() != 32 || comm.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos ||
-                    !std::isfinite(number))
-                    return {{"type", "bridge_error"}, {"message", "Invalid slider update"}};
-                const bool acknowledged = kernel->update_slider(comm, number, output);
-                return {{"type", "slider_done"}, {"status", acknowledged ? "ok" : "error"}};
+                if (comm.size() != 32 || comm.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos)
+                    return {{"type", "bridge_error"}, {"message", "Invalid widget update"}};
+                const bool valid = value->is_boolean() || (value->is_string() && value->get_ref<const std::string&>().size() <= 500) ||
+                    (value->is_number() && std::isfinite(value->get<double>()));
+                if (!valid || (slider_request && !value->is_number()))
+                    return {{"type", "bridge_error"}, {"message", "Invalid widget update"}};
+                const bool acknowledged = kernel->update_widget(comm, *value, output);
+                return {{"type", "widget_done"}, {"status", acknowledged ? "ok" : "error"}};
+            }
+            if (request["type"] == "complete")
+            {
+                if (!request.contains("code") || !request["code"].is_string() ||
+                    !request.contains("cursor") || !request["cursor"].is_number_integer())
+                    return {{"type", "bridge_error"}, {"message", "Invalid completion request"}};
+                const auto& code = request["code"].get_ref<const std::string&>();
+                if (code.size() > 128 * 1024)
+                    return {{"type", "bridge_error"}, {"message", "Completion request is too large"}};
+                int cursor = request["cursor"].get<int>();
+                cursor = std::max(0, std::min(cursor, static_cast<int>(code.size())));
+                if (!kernel)
+                    kernel = std::make_unique<snowmoon::kernel_session>(launcher, [this]
+                    {
+                        return closed.load() || stopping.load(std::memory_order_relaxed);
+                    });
+                const auto reply = kernel->complete(code, cursor, [this] { return cancelled.load(); });
+                return {{"type", "complete_done"}, {"status", reply.value("status", "ok")},
+                        {"matches", reply.value("matches", json::array())},
+                        {"cursor_start", reply.value("cursor_start", cursor)},
+                        {"cursor_end", reply.value("cursor_end", cursor)}};
             }
             if (request["type"] != "execute" || !request.contains("code") || !request["code"].is_string())
                 return {{"type", "bridge_error"}, {"message", "Expected Lua cell code"}};
@@ -361,7 +387,8 @@ int main(int argc, char** argv)
             folder = std::filesystem::canonical(folder);
             std::filesystem::current_path(folder);
             const auto name = folder.filename();
-            config.project = std::make_unique<snowmoon::workspace>((name.empty() ? folder : name).string());
+            config.project = std::make_unique<snowmoon::workspace>(
+                (name.empty() ? folder : name).string(), folder.string());
         }
         const auto listen = "127.0.0.1:" + std::to_string(port);
         config.host = port == 80 ? "127.0.0.1" : listen;
@@ -375,6 +402,7 @@ int main(int argc, char** argv)
         mg_set_request_handler(server.get(), "/", asset, &config);
         mg_set_request_handler(server.get(), "/workspace", workspace_request, &config);
         mg_set_request_handler(server.get(), "/workspace/file", workspace_request, &config);
+        mg_set_request_handler(server.get(), "/workspace/directory", workspace_request, &config);
         mg_set_websocket_handler(server.get(), "/session", connect, nullptr, receive, close, &config);
         std::cout << "Snowmoon Notebook: " << config.origin << std::endl;
         if (config.project) std::cout << "Workspace: " << folder << std::endl;

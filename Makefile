@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+# SPDX-License-Identifier: Apache-2.0
+
 LUAJIT_REVISION := $(shell cat third-party/luajit.commit)
 LUAJIT_BUILD := build/luajit/$(LUAJIT_REVISION)
 LUAJIT_SOURCE := $(LUAJIT_BUILD)/source

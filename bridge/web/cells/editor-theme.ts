@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-FileCopyrightText: Copyright 2026 Marimo. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
 /* Modified by Snowmoon. Third-party attribution: third-party/editor-notice.txt. */
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";

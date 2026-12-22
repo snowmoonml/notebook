@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+# SPDX-License-Identifier: Apache-2.0
+
 if(NOT UNIX)
     message(FATAL_ERROR "The Snowmoon bridge currently requires a POSIX host")
 endif()
@@ -50,7 +53,7 @@ add_custom_command(
         web/cells/cell-actions.tsx web/cells/cell-editor.tsx web/cells/editor-theme.ts web/cells/mount-cell.tsx
         web/cells/cell-output.tsx web/cells/insert-controls.tsx web/cells/markdown-editor.tsx
         web/cells/notebook-cell.tsx web/cells/run-button.tsx
-        web/documents/files.ts web/documents/html.ts web/documents/ipynb.ts web/documents/output.ts web/workspace.tsx
+        web/documents/files.ts web/documents/html.ts web/documents/ipynb.ts web/documents/output.ts web/documents/sanitize.ts web/workspace.tsx
     COMMENT "Bundling the Snowmoon frontend"
     VERBATIM
 )

@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+-- SPDX-License-Identifier: Apache-2.0
+
 package.path = "kernel-lua/?.lua;" .. package.path
 local transport = require("snowmoon_kernel.transport")
 local wire = require("snowmoon_kernel.wire")
@@ -63,7 +66,7 @@ local function test()
     await_iopub()
 
     local function event(id, kind)
-        for _ = 1, 16 do
+        for _ = 1, 64 do
             local message = receive(pub)
             if message.parent.msg_id == id and message.header.msg_type == kind then return message.content end
         end
@@ -95,13 +98,28 @@ local function test()
         id = send(shell, "is_complete", { code = code })
         assert(reply(shell, id, "is_complete").status == status, code)
     end
+    local function contains(list, expected)
+        for _, value in ipairs(list) do if value == expected then return true end end
+        return false
+    end
     id = send(shell, "complete", { code = "x", cursor_pos = 1 })
     local completion = reply(shell, id, "complete")
-    assert(completion.status == "ok" and completion.cursor_start == 1 and completion.cursor_end == 1
-        and type(completion.matches) == "table" and #completion.matches == 0)
+    assert(completion.status == "ok" and completion.cursor_start == 0 and completion.cursor_end == 1
+        and contains(completion.matches, "x"))
+    id = send(shell, "complete", { code = "ret", cursor_pos = 3 })
+    assert(contains(reply(shell, id, "complete").matches, "return"))
+    id = send(shell, "complete", { code = "snowmoon.sl", cursor_pos = 11 })
+    local widget_completion = reply(shell, id, "complete")
+    assert(widget_completion.cursor_start == 9 and widget_completion.cursor_end == 11
+        and contains(widget_completion.matches, "slider"))
     id = send(shell, "inspect", { code = "x", cursor_pos = 1 })
     local inspection = reply(shell, id, "inspect")
-    assert(inspection.status == "ok" and inspection.found == false and next(inspection.data) == nil)
+    assert(inspection.status == "ok" and inspection.found == true
+        and inspection.data["text/plain"] == "number: 5")
+    id = send(shell, "inspect", { code = "missing_identifier", cursor_pos = 5 })
+    local missing_inspection = reply(shell, id, "inspect")
+    assert(missing_inspection.status == "ok" and missing_inspection.found == false
+        and next(missing_inspection.data) == nil)
     id = send(shell, "execute", { code = "return 'first', nil, {}, false, 50" })
     assert(reply(shell, id, "execute").status == "ok")
     for _, expected in ipairs({ "first", "false", "50" }) do
@@ -143,6 +161,15 @@ local function test()
             assert(plot["text/plain"] == "Training loss (3 points)")
         end
     end
+    assert(event(id, "display_data").data["text/plain"] == "plain output")
+    assert(event(id, "display_data").data["text/markdown"] == "**bold** output")
+    local svg = event(id, "display_data").data
+    assert(svg["image/svg+xml"]:find("<svg", 1, true))
+    assert(event(id, "display_data").data["text/html"]:find("<table>", 1, true))
+    local table_output = event(id, "display_data").data
+    local table_json = table_output["application/vnd.snowmoon.table+json"]
+    assert(table_json.columns[1] == "name" and table_json.rows[2][1] == "accuracy"
+        and table_json.rows[2][2] == 0.97 and table_output["text/plain"] == "Metrics")
     id = send(shell, "execute", { code = [[
         local path = 'wire-test.wav'
         local file = assert(io.open(path, 'wb'))
@@ -156,7 +183,7 @@ local function test()
     assert(audio["audio/wav"] == "UklGRigAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQQAAAAAAAAA"
         and audio["text/plain"] == "Test WAV")
     for _, code in ipairs({ [[snowmoon.display('application/json', '{')]],
-        [[snowmoon.display('text/html', '<p>hi</p>')]], [[snowmoon.display('image/png', 42)]] }) do
+        [[snowmoon.display('application/x-unsupported', 'payload')]], [[snowmoon.display('image/png', 42)]] }) do
         id = send(shell, "execute", { code = code })
         assert(reply(shell, id, "execute").ename == "LuaError")
     end
@@ -188,6 +215,70 @@ local function test()
     id = send(shell, "execute", { code = "snowmoon.slider('Bad', 10, 0, 1, 3)" })
     assert(reply(shell, id, "execute").ename == "LuaError")
 
+    id = send(shell, "execute", { code = "autocast = snowmoon.toggle('Autocast', true); assert(autocast:get() == true)" })
+    assert(reply(shell, id, "execute").status == "ok")
+    local toggle = event(id, "comm_open")
+    assert(toggle.target_name == "snowmoon.toggle" and toggle.data.value == true)
+    id = send(shell, "comm_info", { target_name = "snowmoon.toggle" })
+    assert(reply(shell, id, "comm_info").comms[toggle.comm_id].target_name == "snowmoon.toggle")
+    id = message(shell, "comm_msg", { comm_id = toggle.comm_id, data = { value = false } })
+    assert(event(id, "comm_msg").data.value == false)
+    id = send(shell, "execute", { code = "assert(autocast:get() == false); autocast:set(true)" })
+    assert(reply(shell, id, "execute").status == "ok")
+    assert(event(id, "comm_msg").data.value == true)
+    id = send(shell, "execute", { code = "assert(snowmoon.toggle('Autocast', false):get() == true)" })
+    assert(reply(shell, id, "execute").status == "ok")
+    assert(event(id, "comm_open").comm_id == toggle.comm_id)
+    id = send(shell, "execute", { code = "snowmoon.toggle('Bad', 1)" })
+    assert(reply(shell, id, "execute").ename == "LuaError")
+
+    id = send(shell, "execute", { code = [[
+        choice = snowmoon.select('Optimizer', { 'SGD', 'AdamW' }, 'AdamW')
+        assert(choice:get() == 'AdamW' and choice:index() == 2)
+    ]] })
+    assert(reply(shell, id, "execute").status == "ok")
+    local select = event(id, "comm_open")
+    assert(select.target_name == "snowmoon.select" and select.data.options[2] == "AdamW"
+        and select.data.value == "AdamW")
+    id = send(shell, "comm_info", { target_name = "snowmoon.select" })
+    assert(reply(shell, id, "comm_info").comms[select.comm_id].target_name == "snowmoon.select")
+    id = message(shell, "comm_msg", { comm_id = select.comm_id, data = { value = "SGD" } })
+    assert(event(id, "comm_msg").data.value == "SGD")
+    id = send(shell, "execute", { code = "assert(choice:get() == 'SGD'); choice:set(2)" })
+    assert(reply(shell, id, "execute").status == "ok")
+    assert(event(id, "comm_msg").data.value == "AdamW")
+    id = send(shell, "execute", { code = "snowmoon.select('Bad', { 'A', 'A' })" })
+    assert(reply(shell, id, "execute").ename == "LuaError")
+
+    id = send(shell, "execute", { code = "epochs = snowmoon.number('Epochs', 1, 100, 1, 10); assert(epochs:get() == 10)" })
+    assert(reply(shell, id, "execute").status == "ok")
+    local number = event(id, "comm_open")
+    assert(number.target_name == "snowmoon.number" and number.data.min == 1 and number.data.max == 100
+        and number.data.step == 1 and number.data.value == 10)
+    id = send(shell, "comm_info", { target_name = "snowmoon.number" })
+    assert(reply(shell, id, "comm_info").comms[number.comm_id].target_name == "snowmoon.number")
+    id = message(shell, "comm_msg", { comm_id = number.comm_id, data = { value = 12.4 } })
+    assert(event(id, "comm_msg").data.value == 12)
+    id = send(shell, "execute", { code = "assert(epochs:get() == 12); epochs:set(250)" })
+    assert(reply(shell, id, "execute").status == "ok")
+    assert(event(id, "comm_msg").data.value == 100)
+    id = send(shell, "execute", { code = "snowmoon.number('Bad', 0, 1, 0, 0)" })
+    assert(reply(shell, id, "execute").ename == "LuaError")
+
+    id = send(shell, "execute", { code = "note = snowmoon.text('Note', 'hello'); assert(note:get() == 'hello')" })
+    assert(reply(shell, id, "execute").status == "ok")
+    local text_widget = event(id, "comm_open")
+    assert(text_widget.target_name == "snowmoon.text" and text_widget.data.value == "hello")
+    id = send(shell, "comm_info", { target_name = "snowmoon.text" })
+    assert(reply(shell, id, "comm_info").comms[text_widget.comm_id].target_name == "snowmoon.text")
+    id = message(shell, "comm_msg", { comm_id = text_widget.comm_id, data = { value = "world" } })
+    assert(event(id, "comm_msg").data.value == "world")
+    id = send(shell, "execute", { code = "assert(note:get() == 'world'); note:set('done')" })
+    assert(reply(shell, id, "execute").status == "ok")
+    assert(event(id, "comm_msg").data.value == "done")
+    id = send(shell, "execute", { code = "snowmoon.text('Bad Text', 42)" })
+    assert(reply(shell, id, "execute").ename == "LuaError")
+
     if os.getenv("SNOWMOON_TEST_ML") then
         id = send(shell, "execute", { code = fixture("tensor") })
         local setup = reply(shell, id, "execute")
@@ -198,6 +289,49 @@ local function test()
         local preview = data["application/vnd.snowmoon.tensor+json"]
         assert(preview.label:find("bfloat16", 1, true) and preview.rows[3][2] == "6")
         assert(data["text/plain"]:find("3\t6", 1, true) and data["text/html"]:find("<td>6</td>", 1, true))
+        assert(preview.dtype == "bfloat16" and preview.device == "cpu" and preview.shape[1] == 3 and preview.shape[2] == 2)
+        id = send(shell, "execute", { code = "flag, labels, large, double_value, half_value" })
+        assert(reply(shell, id, "execute").status == "ok")
+        local bool_data = event(id, "execute_result").data
+        local bool_preview = bool_data["application/vnd.snowmoon.tensor+json"]
+        assert(bool_preview.dtype == "bool" and bool_preview.rows[1][1] == "true"
+            and bool_preview.rows[1][2] == "false" and bool_data["text/plain"]:find("true\tfalse", 1, true))
+        local label_preview = event(id, "execute_result").data["application/vnd.snowmoon.tensor+json"]
+        assert(label_preview.dtype == "int32" and label_preview.rows[1][1] == "2" and label_preview.rows[1][3] == "3")
+        local large_preview = event(id, "execute_result").data["application/vnd.snowmoon.tensor+json"]
+        assert(large_preview.dtype == "int64" and large_preview.rows[1][1] == "9223372036854775807"
+            and large_preview.rows[1][2] == "-9223372036854775808")
+        local double_preview = event(id, "execute_result").data["application/vnd.snowmoon.tensor+json"]
+        assert(double_preview.dtype == "float64" and double_preview.rows[1][1] == "1.25"
+            and double_preview.rows[1][2] == "-2.5")
+        local half_preview = event(id, "execute_result").data["application/vnd.snowmoon.tensor+json"]
+        assert(half_preview.dtype == "float16" and half_preview.rows[1][1] == "1.5"
+            and half_preview.rows[1][2] == "-0.5")
+        id = send(shell, "execute", { code = "sm.tensor({1, 2, 3, 4, 5, 6}, {2, 3}):transpose(1, 2)" })
+        assert(reply(shell, id, "execute").status == "ok")
+        local strided = event(id, "execute_result").data["application/vnd.snowmoon.tensor+json"]
+        assert(strided.rows[1][1] == "1" and strided.rows[1][2] == "4" and strided.rows[3][2] == "6")
+        id = send(shell, "execute", { code = "sm.arange(1, 5001):reshape({100, 50})" })
+        assert(reply(shell, id, "execute").status == "ok")
+        local wide = event(id, "execute_result").data["application/vnd.snowmoon.tensor+json"]
+        assert(wide.omitted == 4952 and wide.rows[1][1] == "1" and wide.rows[6][8] == "258")
+        id = send(shell, "complete", { code = "sm.nn.Li", cursor_pos = 8 })
+        local module_completion = reply(shell, id, "complete")
+        assert(module_completion.cursor_start == 6 and module_completion.cursor_end == 8
+            and contains(module_completion.matches, "Linear"))
+        id = send(shell, "execute", { code = "sm.tensor({1, 2}):requires_grad_()" })
+        assert(reply(shell, id, "execute").status == "ok")
+        local grad_preview = event(id, "execute_result").data["application/vnd.snowmoon.tensor+json"]
+        assert(grad_preview.requires_grad == true and grad_preview.label:find("requires_grad", 1, true))
+        id = send(shell, "execute", { code = "print(sm.tensor({1, 2}, nil, {dtype = 'int64'}))" })
+        assert(reply(shell, id, "execute").status == "ok")
+        local printed = event(id, "stream").text
+        assert(printed:find("Tensor [2] · int64 · cpu", 1, true) and printed:find("\n1\t2\n", 1, true))
+        id = send(shell, "execute", { code = "return { answer = 42, values = { 1, 2, 3 } }" })
+        assert(reply(shell, id, "execute").status == "ok")
+        local table_preview = event(id, "execute_result").data
+        assert(table_preview["application/json"].answer == 42 and table_preview["application/json"].values[3] == 3
+            and table_preview["text/plain"]:find("\"answer\"", 1, true))
         id = send(shell, "execute", { code = "sm.tensor({3}, {}):expand({10, 10}), sm.tensor({}, {0, 3})" })
         assert(reply(shell, id, "execute").status == "ok")
         assert(event(id, "execute_result").data["application/vnd.snowmoon.tensor+json"].omitted == 52)
@@ -257,4 +391,4 @@ end
 local ok, problem = xpcall(test, debug.traceback)
 context.close()
 assert(ok, problem)
-print("PASS LuaJIT Jupyter wire, persistent execution, streams, errors, plots, sliders, busy heartbeat, and shutdown")
+print("PASS LuaJIT Jupyter wire, persistent execution, streams, errors, display, widgets, tensors, busy heartbeat, and shutdown")

@@ -1,4 +1,7 @@
-import { readSlider } from "./cells/cell-output";
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
+import { readWidget } from "./cells/cell-output";
 import { mountCell } from "./cells/mount-cell";
 import { notebookFiles } from "./documents/files";
 import { isObject, newCell, newNotebook } from "./documents/ipynb";
@@ -52,25 +55,47 @@ const session = new NotebookSession((ready) => {
   refreshControls();
 });
 
-const sliders = new Map();
+const widgets = new Map();
 
-async function commitSlider(id, value) {
-  const widget = sliders.get(id);
-  if (!widget) return;
+async function complete(code, cursor) {
+  const empty = { matches: [], cursorStart: cursor, cursorEnd: cursor };
+  if (!session.ready || working) return empty;
+  try {
+    const result = await session.request({ type: "complete", code, cursor });
+    return {
+      matches: result.matches ?? [],
+      cursorStart: result.cursorStart ?? cursor,
+      cursorEnd: result.cursorEnd ?? cursor,
+    };
+  } catch {
+    return empty;
+  }
+}
+
+async function commitWidget(id, value) {
+  const active = widgets.get(id);
+  if (!active) return;
   await work(async () => {
-    const result = await session.request({ type: "slider", id, value }, receive());
-    if (!result.succeeded) throw new Error("The kernel did not accept the slider update");
-    markStale(cells.indexOf(widget.cell) + 1);
-    return "Slider updated";
+    const result = await session.request({ type: "widget", id, value }, receive());
+    if (!result.succeeded) throw new Error("The kernel did not accept the widget update");
+    markStale(cells.indexOf(active.cell) + 1);
+    return "Widget updated";
   });
 }
 
 function clearOutput(cell) {
   for (const item of cell.output) {
-    if ("slider" in item) sliders.delete(item.slider.id);
+    if ("widget" in item) widgets.delete(item.widget.id);
   }
   cell.output = [];
   cell.view.setOutput(cell.output);
+}
+
+function resetOutput(cell) {
+  clearOutput(cell);
+  cell.model.outputs = [];
+  cell.model.execution_count = null;
+  cell.pendingClear = false;
 }
 
 function refreshControls() {
@@ -90,12 +115,21 @@ function refreshControls() {
 
 function receive(cell) {
   return (event) => {
+    if (cell?.pendingClear) resetOutput(cell);
     const { type, content } = event;
     if (type === "comm_msg") {
-      const widget = sliders.get(content.comm_id);
-      if (widget && isObject(content.data) && Number.isFinite(content.data.value)) {
-        widget.item.slider.value = content.data.value;
-        widget.cell.view.setOutput(widget.cell.output);
+      const active = widgets.get(content.comm_id);
+      if (active && isObject(content.data) && "value" in content.data) {
+        const widget = active.item.widget;
+        const value = content.data.value;
+        const matches = widget.kind === "toggle" ? typeof value === "boolean"
+          : widget.kind === "select" ? typeof value === "string" && widget.options.includes(value)
+          : widget.kind === "text" ? typeof value === "string" && value.length <= 500
+          : Number.isFinite(value);
+        if (matches) {
+          widget.value = value;
+          active.cell.view.setOutput(active.cell.output);
+        }
       }
     }
     if (!cell) return;
@@ -113,15 +147,15 @@ function receive(cell) {
       cell.view.setOutput(cell.output);
     }
     if (type === "comm_open") {
-      const slider = readSlider(content);
-      if (!slider) return;
-      const previous = sliders.get(slider.id);
+      const widget = readWidget(content);
+      if (!widget) return;
+      const previous = widgets.get(widget.id);
       if (previous) {
         previous.cell.output = previous.cell.output.filter((item) => item !== previous.item);
         previous.cell.view.setOutput(previous.cell.output);
       }
-      const item = { slider };
-      sliders.set(slider.id, { cell, item });
+      const item = { widget };
+      widgets.set(widget.id, { cell, item });
       cell.output.push(item);
       cell.view.setOutput(cell.output);
     }
@@ -141,11 +175,11 @@ async function work(action, cancellable = false) {
     setStatus(await action());
   } catch (error) {
     if (error instanceof ExecutionStopped && error.reset) {
-      for (const { cell, item } of sliders.values()) {
-        item.slider.active = false;
+      for (const { cell, item } of widgets.values()) {
+        item.widget.active = false;
         cell.view.setOutput(cell.output);
       }
-      sliders.clear();
+      widgets.clear();
       markStale(0);
     }
     setStatus(error.message);
@@ -162,9 +196,8 @@ async function run(cell) {
   const index = cells.indexOf(cell);
   markStale(index + 1);
   setCellState(cell, "running");
-  clearOutput(cell);
-  model.outputs = [];
-  model.execution_count = null;
+  cell.section.scrollIntoView({ block: "nearest" });
+  cell.pendingClear = true;
   try {
     const result = await session.request({ type: "execute", code: view.input.value }, receive(cell));
     model.execution_count = result.executionCount;
@@ -174,7 +207,20 @@ async function run(cell) {
     setCellState(cell, error instanceof ExecutionStopped ? "stale" : "error");
     throw error;
   } finally {
+    if (cell.pendingClear) resetOutput(cell);
     files.changed();
+    const reveal = () => {
+      if (!cell.section.isConnected) return;
+      const footer = document.querySelector(".statusbar")?.getBoundingClientRect();
+      const limit = (footer?.top ?? window.innerHeight) - 40;
+      const rect = cell.section.getBoundingClientRect();
+      if (rect.bottom > limit || rect.top < 0) {
+        const tall = rect.height > limit - 50;
+        cell.section.scrollIntoView({ block: tall ? "end" : "nearest" });
+      }
+    };
+    window.requestAnimationFrame(() => window.requestAnimationFrame(reveal));
+    window.setTimeout(reveal, 50);
   }
 }
 
@@ -316,7 +362,8 @@ function addCell(code = "", position = cells.length, kind = "lua", model = newCe
     onMove: (direction) => moveCell(cell, direction),
     onDuplicate: () => duplicateCell(cell),
     onInsert: (kind) => insertCell(cells.indexOf(cell), kind),
-    onSlider: commitSlider,
+    onWidget: commitWidget,
+    onComplete: complete,
     onChange: () => {
       if (kind === "lua") {
         if (cell.status === "idle") setCellState(cell, "edited");

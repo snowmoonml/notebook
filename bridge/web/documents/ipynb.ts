@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
 export type JsonObject = Record<string, unknown>;
 type BaseCell = JsonObject & { id: string; source: string; metadata: JsonObject };
 export type MarkdownCell = BaseCell & { cell_type: "markdown" };

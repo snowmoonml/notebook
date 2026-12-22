@@ -1,8 +1,8 @@
 # Snowmoon Notebook
 
 A local browser notebook and standalone Jupyter kernel for LuaJIT. Run Lua
-cells, write Markdown, explore results with sliders and plots, and save
-your work as `.ipynb` or HTML.
+cells, write Markdown, inspect typed tensors and rich outputs, explore results
+with widgets and plots, and save your work as `.ipynb` or HTML.
 
 ## Install
 
@@ -41,15 +41,22 @@ the project layout.
 
 ## Examples and Jupyter
 
+- [Snowmoon ML tour](examples/snowmoon-tour.ipynb) is a self-contained tour of
+  the current engine API: typed tensors and views, autograd, `sm.vmap`, custom
+  gradients, modules, widgets, and rich output.
 - [Fit a line with Snowmoon](examples/fit-a-line.ipynb) trains a small model and
   plots its loss. Set up the [Snowmoon ML module path](docs/guide.md#use-snowmoon-ml)
   and choose **Run all**.
 - [Install the standalone LuaJIT kernel](docs/guide.md#install-the-jupyter-kernel)
   to use Snowmoon in an existing Jupyter installation.
 - The [Notebook guide](docs/guide.md) covers file handling, widgets, rich
-  output, and larger examples.
+  output, typed tensor previews, and larger examples.
+- [PyTorch and Jupyter comparison](docs/pytorch-comparison.md) records numerical
+  parity results and Notebook interoperability gaps against a PyTorch notebook.
 
 ## License
 
-Snowmoon Notebook uses the [BSD 3-Clause license](LICENSE).
+Snowmoon Notebook is licensed under the [Apache License 2.0](LICENSE).
+See the [original xeus-lua BSD notice](LICENSE-BSD-3-Clause) and
+[editor attribution](third-party/editor-notice.txt) for third-party terms.
 See the [editor attribution](third-party/editor-notice.txt) for bundled code.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
 #pragma once
 
 #include <string>
@@ -10,7 +13,7 @@ namespace snowmoon
     class workspace
     {
     public:
-        explicit workspace(std::string name);
+        explicit workspace(std::string name, std::string location);
         ~workspace();
         workspace(const workspace&) = delete;
         workspace& operator=(const workspace&) = delete;
@@ -20,5 +23,6 @@ namespace snowmoon
     private:
         int root;
         std::string name;
+        std::string location;
     };
 }

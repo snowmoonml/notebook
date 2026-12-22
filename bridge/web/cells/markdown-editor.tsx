@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
 import { useLayoutEffect, useRef, useState } from "react";
 import { renderMarkdown } from "../documents/html";
 import type { CellInput } from "./cell-editor";

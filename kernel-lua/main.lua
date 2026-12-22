@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+-- SPDX-License-Identifier: Apache-2.0
+
 local path, helper, launcher, option, connection = unpack(arg)
 assert(require("ffi").abi("gc64"), "Snowmoon requires LuaJIT with GC64")
 package.path = path .. "/?.lua;" .. package.path
@@ -20,7 +23,9 @@ if interruptible then jit.off() end
 local transport = require("snowmoon_kernel.transport")
 local wire = require("snowmoon_kernel.wire")
 local session = require("snowmoon_kernel.session")
+local completion = require("snowmoon_kernel.completion")()
 local preview = assert(loadfile(path .. "/tensor_preview.lua"))()
+local table_preview = assert(loadfile(path .. "/table_preview.lua"))()
 local plot = require("snowmoon_kernel.plot")(helper)
 
 local key, endpoints = require("snowmoon_kernel.connection").read(connection)
@@ -61,7 +66,7 @@ local ok, problem = xpcall(function()
         end
         return false
     end
-    local state = session(publish, preview, plot, interruptible and busy_control or nil)
+    local state = session(publish, preview, table_preview, plot, interruptible and busy_control or nil)
     local running = true
     local handlers = {
         kernel_info = function()
@@ -72,14 +77,8 @@ local ok, problem = xpcall(function()
         end,
         execute = state.execute,
         is_complete = state.is_complete,
-        complete = function(content)
-            local cursor = tonumber(content.cursor_pos) or 0
-            return { status = "ok", matches = {}, cursor_start = cursor, cursor_end = cursor,
-                metadata = wire.object() }
-        end,
-        inspect = function()
-            return { status = "ok", found = false, data = wire.object(), metadata = wire.object() }
-        end,
+        complete = completion.complete,
+        inspect = completion.inspect,
         comm_info = state.comm_info,
         shutdown = function(content)
             running = false

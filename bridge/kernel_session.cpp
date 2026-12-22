@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
 #include "kernel_session.hpp"
 #include "jupyter_wire.hpp"
 
@@ -226,7 +229,16 @@ namespace snowmoon
         return reply;
     }
 
-    bool kernel_session::update_slider(const std::string& comm_id, double value, const output_sink& output)
+    json kernel_session::complete(const std::string& code, int cursor,
+                                  const std::function<bool()>& stop_requested)
+    {
+        const auto id = kernel->send("complete_request", {{"code", code}, {"cursor_pos", cursor}});
+        const auto reply = kernel->wait(id, std::nullopt, [](json) {}, {}, stop_requested);
+        if (reply.is_null()) throw std::runtime_error("Kernel completion timed out");
+        return reply;
+    }
+
+    bool kernel_session::update_widget(const std::string& comm_id, const json& value, const output_sink& output)
     {
         const auto id = kernel->send("comm_msg", {{"comm_id", comm_id}, {"data", {{"value", value}}}});
         bool acknowledged = false;
@@ -235,7 +247,7 @@ namespace snowmoon
             if (event.at("type") == "comm_msg") acknowledged = true;
             output(std::move(event));
         }, comm_id);
-        if (result.is_null()) throw std::runtime_error("Slider update timed out");
+        if (result.is_null()) throw std::runtime_error("Widget update timed out");
         return acknowledged;
     }
 }

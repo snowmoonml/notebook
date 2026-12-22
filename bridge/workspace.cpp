@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Snowmoon contributors
+// SPDX-License-Identifier: Apache-2.0
+
 #include "workspace.hpp"
 
 #include <algorithm>
@@ -209,6 +212,13 @@ namespace
         return 200;
     }
 
+    void create_directory(int root, const std::vector<std::string>& parts)
+    {
+        if (parts.empty()) throw http_error(400, "Choose a workspace folder.");
+        const auto parent = open_directory(root, parts, parts.size() - 1);
+        if (mkdirat(parent.get(), parts.back().c_str(), 0755) != 0) path_error(errno);
+    }
+
     std::string staging_name()
     {
         std::array<unsigned char, 12> random;
@@ -262,7 +272,8 @@ namespace
 
 namespace snowmoon
 {
-    workspace::workspace(std::string name) : root(open(".", directory_flags)), name(std::move(name))
+    workspace::workspace(std::string name, std::string location)
+        : root(open(".", directory_flags)), name(std::move(name)), location(std::move(location))
     {
         if (root < 0) throw std::system_error(errno, std::generic_category(), "opening workspace");
     }
@@ -286,8 +297,15 @@ namespace snowmoon
             const auto parts = path_parts(request.query_string);
             if (uri == "/workspace" && method == "GET")
                 return send_json(connection, 200, {
-                    {"name", name}, {"entries", list_directory(open_directory(root, parts, parts.size()))},
+                    {"name", name}, {"root", location},
+                    {"entries", list_directory(open_directory(root, parts, parts.size()))},
                 });
+            if (uri == "/workspace/directory")
+            {
+                if (method != "POST") throw http_error(405, "Unsupported workspace request.");
+                create_directory(root, parts);
+                return send_json(connection, 201, {{"name", parts.back()}, {"kind", "directory"}});
+            }
             if (uri != "/workspace/file") throw http_error(404, "Workspace route not found.");
             if (parts.empty()) throw http_error(400, "Choose a workspace file.");
             const auto directory = open_directory(root, parts, parts.size() - 1);

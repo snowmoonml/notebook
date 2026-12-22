@@ -30,6 +30,10 @@ the installed launcher. For a kernel-only build, point CTest at
 `-DSNOWMOON_ML_DIR=/path/to/snowmoon-engine`.
 
 For frontend changes, also run `pnpm --dir bridge/web typecheck`.
+The browser checks in [`test/tour_project.cjs`](test/tour_project.cjs) and
+[`test/shakespeare_project.cjs`](test/shakespeare_project.cjs) use
+`playwright-core` and a local Chromium or Chrome executable; see the
+[Notebook guide](docs/guide.md#rich-output) for commands.
 Include steps to reproduce UI bugs and the browser you tested.
 
 ## Project layout
