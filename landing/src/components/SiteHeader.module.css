@@ -1,0 +1,13 @@
+.siteHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 76px;
+}
+
+@media (max-width: 720px) {
+  .siteHeader {
+    height: 64px;
+  }
+}

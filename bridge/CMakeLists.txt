@@ -49,6 +49,7 @@ add_custom_command(
     COMMAND "${SNOWMOON_NODE}" build.mjs "${CMAKE_CURRENT_BINARY_DIR}/notebook_bundle.hpp"
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/web"
     DEPENDS web/build.mjs web/package.json web/pnpm-lock.yaml web/notebook.js web/notebook-shell.tsx
+        ../shared/pixel-snow.ts
         web/notebook-toolbar.tsx web/session.ts
         web/cells/cell-actions.tsx web/cells/cell-editor.tsx web/cells/editor-theme.ts web/cells/mount-cell.tsx
         web/cells/cell-output.tsx web/cells/insert-controls.tsx web/cells/markdown-editor.tsx

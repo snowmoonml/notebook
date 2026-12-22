@@ -1,0 +1,53 @@
+.installWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin-top: 34px;
+}
+
+.install {
+  display: flex;
+  align-items: stretch;
+  width: min(100%, 790px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px #0000000a;
+}
+
+.command {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 13px 16px;
+  color: var(--text);
+  font: 12.5px/1.45 var(--code-font);
+  text-align: left;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+
+.hint {
+  margin: 11px 0 0;
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.hint code {
+  font: 11.5px/1 var(--code-font);
+}
+
+@media (max-width: 720px) {
+  .installWrap {
+    margin-top: 28px;
+  }
+
+  .command {
+    padding: 12px;
+    font-size: 11px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}

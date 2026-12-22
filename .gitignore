@@ -1,5 +1,6 @@
 /build/
 /bridge/web/node_modules
+/landing/node_modules
 
 __pycache__/
 *.pyc

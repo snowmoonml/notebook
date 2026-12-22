@@ -10,6 +10,7 @@ import type { RunState } from "./cells/run-button";
 import { defaultNotebookTitle, type FileState } from "./documents/files";
 import { NotebookToolbar, type NotebookActions } from "./notebook-toolbar";
 import { WorkspaceFiles, type WorkspaceView } from "./workspace";
+import { mountPixelSnow } from "../../shared/pixel-snow";
 
 type CellLink = { id: string; title: string; kind: CellKind; status: RunState; current: boolean };
 type SidebarTab = "cells" | "files";
@@ -61,65 +62,15 @@ function PixelSnow() {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const surface = canvas.current;
-    const context = surface?.getContext("2d");
-    if (!surface || !context) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const shades = ["#b3b8bd", "#c2c3c7", "#d0d3d6"];
-    let width = 1, height = 1, flakes: { x: number; y: number; speed: number; phase: number; size: number; shade: number }[] = [];
-    let frame = 0, last = 0;
-
-    const draw = (elapsed: number) => {
-      context.clearRect(0, 0, width, height);
-      const phase = performance.now() / 1000;
-      for (const flake of flakes) {
-        if (!reduced && elapsed > 0) {
-          flake.y += flake.speed * elapsed * 60;
-          flake.x += Math.sin(phase * 1.4 + flake.phase) * 0.12 * elapsed * 60;
-          if (flake.y > height + 2) { flake.y = -2; flake.x = Math.random() * width; }
-          if (flake.x < -2) flake.x = width + 2;
-          else if (flake.x > width + 2) flake.x = -2;
-        }
-        context.fillStyle = shades[flake.shade];
-        context.fillRect(Math.floor(flake.x), Math.floor(flake.y), flake.size, flake.size);
-      }
-    };
-
-    const resize = () => {
-      const bounds = surface.getBoundingClientRect();
-      width = Math.max(1, Math.floor(bounds.width));
-      height = Math.max(1, Math.floor(bounds.height));
-      surface.width = width;
-      surface.height = height;
-      const count = Math.max(6, Math.round(width / 7));
-      flakes = Array.from({ length: count }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        speed: 0.12 + Math.random() * 0.28,
-        phase: Math.random() * Math.PI * 2,
-        size: Math.random() < 0.35 ? 2 : 1,
-        shade: Math.floor(Math.random() * shades.length),
-      }));
-      draw(0);
-    };
-
-    const tick = (now: number) => {
-      const elapsed = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      draw(elapsed);
-      frame = requestAnimationFrame(tick);
-    };
-
-    resize();
-    const observer = new ResizeObserver(resize);
-    observer.observe(surface);
-    if (!reduced) {
-      last = performance.now();
-      frame = requestAnimationFrame(tick);
-    }
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
+    if (!surface) return;
+    return mountPixelSnow(surface, {
+      shades: ["#b3b8bd", "#c2c3c7", "#d0d3d6"],
+      count: (width) => Math.max(6, Math.round(width / 7)),
+      flakeSize: () => (Math.random() < 0.35 ? 2 : 1),
+      speed: [0.12, 0.28],
+      drift: 0.12,
+      observe: "element",
+    });
   }, []);
   return <canvas ref={canvas} className="pixel-snow" aria-hidden="true" />;
 }

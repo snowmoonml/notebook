@@ -20,7 +20,7 @@ ifeq ($(shell uname -s),Darwin)
 export MACOSX_DEPLOYMENT_TARGET ?= 11.0
 endif
 
-.PHONY: luajit luajit-kernel test-luajit-kernel build browser run
+.PHONY: luajit luajit-kernel test-luajit-kernel build browser run landing
 luajit: $(LUAJIT_BUILD)/install/.ready
 
 build: luajit $(WEB_DEPS) $(if $(filter 1,$(BUNDLE_DKJSON)),$(DKJSON))
@@ -37,6 +37,11 @@ $(WEB_DEPS): bridge/web/package.json bridge/web/pnpm-lock.yaml
 	touch "$@"
 
 browser: build
+
+landing:
+	pnpm --dir landing install --frozen-lockfile --prefer-offline
+	pnpm --dir landing typecheck
+	pnpm --dir landing build
 
 run: export SNOWMOON_RUN_PORT = $(PORT)
 run: export SNOWMOON_RUN_WORKSPACE = $(WORKSPACE)
