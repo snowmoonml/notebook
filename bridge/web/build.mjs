@@ -7,7 +7,7 @@ import { build } from "esbuild";
 const [destination] = process.argv.slice(2);
 if (!destination) throw new Error("Expected a destination for the notebook bundle");
 const { outputFiles } = await build({
-  entryPoints: ["notebook.js"],
+  entryPoints: ["notebook.tsx"],
   format: "esm",
   bundle: true,
   minify: true,

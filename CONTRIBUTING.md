@@ -40,7 +40,7 @@ Include steps to reproduce UI bugs and the browser you tested.
 
 - [`kernel-lua/`](kernel-lua/) runs Lua cells and implements the Jupyter protocol.
 - [`bridge/`](bridge/) serves the browser app and connects it to the kernel.
-- [`bridge/web/`](bridge/web/) contains the React notebook editor.
+- [`bridge/web/`](bridge/web/) contains the React notebook editor: `app/` holds the typed store and notebook controller, `layout/` the shell, sidebar, toolbar, and status bar, `cells/` the editors, widgets, and outputs, `workspace/` the project file browser, and `documents/` notebook/export/sanitization logic.
 
 ## Build a release archive
 

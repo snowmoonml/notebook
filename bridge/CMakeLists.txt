@@ -48,13 +48,23 @@ add_custom_command(
     OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/notebook_bundle.hpp"
     COMMAND "${SNOWMOON_NODE}" build.mjs "${CMAKE_CURRENT_BINARY_DIR}/notebook_bundle.hpp"
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/web"
-    DEPENDS web/build.mjs web/package.json web/pnpm-lock.yaml web/notebook.js web/notebook-shell.tsx
+    DEPENDS web/build.mjs web/package.json web/pnpm-lock.yaml web/notebook.tsx web/session.ts
         ../shared/pixel-snow.ts
-        web/notebook-toolbar.tsx web/session.ts
+        web/app/NotebookApp.tsx web/app/NotebookController.ts web/app/types.ts web/app/useNotebookState.ts
         web/cells/cell-actions.tsx web/cells/cell-editor.tsx web/cells/editor-theme.ts web/cells/mount-cell.tsx
         web/cells/cell-output.tsx web/cells/insert-controls.tsx web/cells/markdown-editor.tsx
         web/cells/notebook-cell.tsx web/cells/run-button.tsx
-        web/documents/files.ts web/documents/html.ts web/documents/ipynb.ts web/documents/output.ts web/documents/sanitize.ts web/workspace.tsx
+        web/cells/output/OutputView.tsx web/cells/output/StreamOutput.tsx web/cells/output/types.ts
+        web/cells/output/WidgetOutput.tsx web/cells/output/widget-model.ts
+        web/components/PixelSnow.tsx
+        web/documents/files.ts web/documents/html.ts web/documents/ipynb.ts web/documents/output.ts web/documents/sanitize.ts
+        web/layout/MainHeader.tsx web/layout/NotebookOutline.tsx web/layout/NotebookShell.tsx
+        web/layout/NotebookTitle.tsx web/layout/NotebookToolbar.tsx web/layout/Sidebar.tsx
+        web/layout/SidebarHeader.tsx web/layout/SidebarTabs.tsx web/layout/StatusBar.tsx
+        web/layout/ThemeToggle.tsx web/layout/ToolbarMenu.tsx web/layout/useSidebarWidth.ts
+        web/workspace/api.ts web/workspace/FileIcon.tsx web/workspace/useWorkspaceBrowser.ts
+        web/workspace/WorkspaceCreateForm.tsx web/workspace/WorkspaceEntryRow.tsx
+        web/workspace/WorkspaceFiles.tsx web/workspace/WorkspaceHeader.tsx
     COMMENT "Bundling the Snowmoon frontend"
     VERBATIM
 )

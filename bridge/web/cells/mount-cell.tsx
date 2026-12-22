@@ -24,9 +24,19 @@ interface Options {
   onComplete(code: string, cursor: number): Promise<CompletionResultData>;
 }
 
+export interface CellView {
+  readonly input: CellInput;
+  setOutput(items: readonly OutputItem[]): void;
+  destroy(): void;
+  setSelected(value: boolean): void;
+  setStatus(value: RunState, elapsed?: number): void;
+  setIndex(value: number): void;
+  setDisabled(value: boolean): void;
+}
+
 export function mountCell(host: HTMLElement, gap: HTMLElement, {
   kind, index, code, onRun, onRunFromHere, onDelete, onChange, onMove, onDuplicate, onInsert, onWidget, onComplete,
-}: Options) {
+}: Options): CellView {
   const root = createRoot(host);
   let input: CellInput | undefined;
   let output: readonly OutputItem[] = [];
