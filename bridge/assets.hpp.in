@@ -12,7 +12,7 @@ namespace snowmoon::assets
     inline constexpr char logo[] = "@NOTEBOOK_LOGO@";
     inline constexpr file files[]{
         {"/", "text/html; charset=utf-8", R"moon-html(@NOTEBOOK_HTML@)moon-html"},
-        {"/notebook.js", "text/javascript; charset=utf-8", notebook_js},
+        {"/notebook.js", "text/javascript; charset=utf-8", {notebook_js, sizeof(notebook_js) - 1}},
         {"/theme.js", "text/javascript; charset=utf-8", R"moon-js(@THEME_JS@)moon-js"},
         {"/notebook.css", "text/css; charset=utf-8", R"moon-css(@NOTEBOOK_CSS@)moon-css"},
         {"/snowmoon-logo.png", "image/png", {logo, sizeof(logo) - 1}},
