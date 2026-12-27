@@ -28,8 +28,9 @@ test -e "$scratch/notebook/libexec/snowmoon-notebook/runtime-crypto"
 (unset LUA_PATH LUA_INIT LUA_INIT_5_1; "$scratch/notebook/bin/snowmoon-kernel" --kernelspec) >/dev/null
 mkdir -p -- "$output"
 COPYFILE_DISABLE=1 tar -czf "$output/$archive" -C "$scratch/notebook" bin libexec share
+cp "$(dirname -- "$0")/../install.sh" "$output/install.sh"
 (
     cd -- "$output"
     if command -v sha256sum >/dev/null 2>&1; then sha256sum "$archive"; else shasum -a 256 "$archive"; fi
 ) > "$output/$archive.sha256"
-printf '%s\n' "$output/$archive" "$output/$archive.sha256"
+printf '%s\n' "$output/$archive" "$output/$archive.sha256" "$output/install.sh"

@@ -54,5 +54,6 @@ make build BROWSER_BUILD=build/release BUNDLE_DKJSON=1 \
 ./scripts/package-release.sh build/release
 ```
 
-Verify the archive on its target, then upload it and its matching `.sha256`
-file from `build/releases/` to the same GitHub release.
+Verify `bash install.sh --archive PATH --prefix DIR` in a clean prefix on
+the target platform, then upload `install.sh`, the archive, and its matching
+`.sha256` file to the same GitHub release.

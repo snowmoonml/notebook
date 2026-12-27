@@ -67,8 +67,23 @@ main() {
     mkdir -p -- "$prefix/bin" "$install_dir"
     mkdir -- "$install_dir/.install-lock" || fail 'Another Snowmoon install is using this prefix.'
     lock="$install_dir/.install-lock"
+    if [ -e "$install_dir/current" ] && [ ! -L "$install_dir/current" ]; then
+        fail "$install_dir/current is not a release symlink. Use a different prefix."
+    fi
     for tool in snowmoon-notebook snowmoon-kernel; do
-        [ ! -d "$prefix/bin/$tool" ] || fail "$prefix/bin/$tool is a directory."
+        cat > "$lock/$tool" <<'LAUNCHER'
+#!/bin/sh
+set -eu
+bin=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+exec "$bin/../libexec/snowmoon-notebook-releases/current/bin/${0##*/}" "$@"
+LAUNCHER
+        chmod +x "$lock/$tool"
+        launcher="$prefix/bin/$tool"
+        [ ! -L "$launcher" ] || fail "An existing launcher is at $launcher. Use a different prefix."
+        if [ -e "$launcher" ]; then
+            [ -f "$launcher" ] && cmp -s "$lock/$tool" "$launcher" ||
+                fail "An existing launcher is at $launcher. Use a different prefix."
+        fi
     done
     if [ ! -d "$target" ]; then
         staging=$(mktemp -d "$install_dir/.partial.XXXXXX")
@@ -86,14 +101,9 @@ main() {
         mv -fT -- "$lock/current" "$install_dir/current"
     fi
     for tool in snowmoon-notebook snowmoon-kernel; do
-        cat > "$lock/$tool" <<'LAUNCHER'
-#!/bin/sh
-set -eu
-bin=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-exec "$bin/../libexec/snowmoon-notebook-releases/current/bin/${0##*/}" "$@"
-LAUNCHER
-        chmod +x "$lock/$tool"
-        mv -f -- "$lock/$tool" "$prefix/bin/$tool"
+        if [ ! -e "$prefix/bin/$tool" ]; then
+            ln -- "$lock/$tool" "$prefix/bin/$tool"
+        fi
     done
     printf 'Installed Snowmoon Notebook in %s/bin\n' "$prefix"
     if ! command -v snowmoon >/dev/null 2>&1; then

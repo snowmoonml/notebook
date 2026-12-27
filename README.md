@@ -6,11 +6,27 @@ with widgets and plots, and save your work as `.ipynb` or HTML.
 
 ## Install
 
-Put the [Snowmoon ML](https://github.com/snowmoonml/snowmoonml) CLI
-on `PATH` as `snowmoon`. Then, from the Notebook checkout, install Notebook
-and its build dependencies in one step.
+Put the Snowmoon ML CLI on `PATH` as `snowmoon` to launch Notebook with
+`snowmoon notebook`. See the [engine installation instructions](https://github.com/snowmoonml/snowmoonml#install).
+
+### Prebuilt release
+
+If [GitHub Releases](https://github.com/snowmoonml/notebook/releases) has an
+archive for your platform, download and run the installer. It verifies the
+archive checksum before installing the browser app and standalone Jupyter kernel.
 
 ```sh
+curl -fsSL https://github.com/snowmoonml/notebook/releases/latest/download/install.sh -o snowmoon-notebook-install.sh &&
+  bash snowmoon-notebook-install.sh
+```
+
+### Build from source
+
+Clone Notebook and run the dependency setup and source installer.
+
+```sh
+git clone https://github.com/snowmoonml/notebook.git
+cd notebook
 ./scripts/install-from-source.sh
 ```
 
@@ -59,4 +75,3 @@ the project layout.
 Snowmoon Notebook is licensed under the [Apache License 2.0](LICENSE).
 See the [original xeus-lua BSD notice](LICENSE-BSD-3-Clause) and
 [editor attribution](third-party/editor-notice.txt) for third-party terms.
-See the [editor attribution](third-party/editor-notice.txt) for bundled code.

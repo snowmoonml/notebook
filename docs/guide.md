@@ -6,7 +6,8 @@ See the [README](../README.md) for the quickest way to launch a notebook.
 
 To launch the browser notebook, put the CLI from
 [Snowmoon ML](https://github.com/snowmoonml/snowmoonml) on `PATH` as
-`snowmoon`. Run `./install` from the engine checkout. The engine and
+`snowmoon`. For an engine source build, run `make install` from the engine
+checkout. The engine and
 Notebook both install into `$HOME/.local` by default. Add `$HOME/.local/bin`
 to `PATH` if needed.
 
@@ -20,7 +21,8 @@ its native dependencies. A platform needs a matching published archive.
 For a public GitHub repository, the installer can be fetched directly.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/snowmoonml/notebook/main/install.sh | bash
+curl -fsSL https://github.com/snowmoonml/notebook/releases/latest/download/install.sh -o snowmoon-notebook-install.sh &&
+  bash snowmoon-notebook-install.sh
 ```
 
 For a private repository, authenticate GitHub CLI with access to the repo.
