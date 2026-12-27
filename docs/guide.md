@@ -18,6 +18,10 @@ checks its SHA-256, and installs the two launchers under `$HOME/.local/bin`.
 The archive contains the browser app, the pinned LuaJIT kernel, dkjson, and
 its native dependencies. A platform needs a matching published archive.
 
+The initial prebuilt bundles target Apple Silicon with macOS 26.2 or later
+and x86-64 Linux with Ubuntu 24.04 as the tested baseline. Use the source
+installation if a compatible prebuilt archive is unavailable.
+
 For a public GitHub repository, the installer can be fetched directly.
 
 ```sh
