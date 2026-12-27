@@ -1,4 +1,4 @@
-.githubButton {
+.headerLink {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -13,34 +13,34 @@
   transition: background 0.15s ease, transform 0.1s ease;
 }
 
-.githubButton svg {
+.headerLink svg {
   width: 12px;
   height: 12px;
   opacity: 0.75;
 }
 
-.githubButton:hover {
+.headerLink:hover {
   background: var(--button-hover);
 }
 
-.githubButton:active {
+.headerLink:active {
   transform: translateY(1px);
 }
 
-.githubButton:focus-visible {
+.headerLink:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
 @media (max-width: 720px) {
-  .githubButton {
+  .headerLink {
     height: 34px;
     padding: 0 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .githubButton {
+  .headerLink {
     transition: none;
   }
 }

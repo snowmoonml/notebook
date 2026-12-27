@@ -64,6 +64,8 @@ async function main() {
     assert.equal(await github.getAttribute("href"), "https://github.com/snowmoonml/notebook");
     assert.equal(await github.getAttribute("target"), "_blank");
     assert.ok((await github.getAttribute("rel"))?.includes("noopener"));
+    const docs = page.getByRole("link", { name: "Docs", exact: true });
+    assert.equal(await docs.getAttribute("href"), "https://docs.snowmoonml.com/notebook/");
 
     const command = "curl -fsSL https://github.com/snowmoonml/notebook/releases/latest/download/install.sh | bash";
     assert.equal((await page.locator("#install-command").innerText()).trim(), command);
@@ -92,6 +94,7 @@ async function main() {
     await mobile.setViewportSize({ width: 390, height: 844 });
     await mobile.goto(origin);
     await mobile.waitForFunction(() => document.querySelector("h1")?.textContent?.includes("A local notebook"));
+    assert.ok(await mobile.getByRole("link", { name: "Docs", exact: true }).isVisible());
     assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await mobile.close();
 

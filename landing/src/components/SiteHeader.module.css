@@ -6,6 +6,11 @@
   height: 76px;
 }
 
+.links {
+  display: flex;
+  gap: 8px;
+}
+
 @media (max-width: 720px) {
   .siteHeader {
     height: 64px;

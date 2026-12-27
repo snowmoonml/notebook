@@ -1,15 +1,14 @@
-import { SITE } from "../config/site";
-import styles from "./GitHubButton.module.css";
+import styles from "./HeaderLink.module.css";
 
-export function GitHubButton() {
+export function HeaderLink({ href, label }: { href: string; label: string }) {
   return (
     <a
-      className={styles.githubButton}
-      href={SITE.githubUrl}
+      className={styles.headerLink}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
     >
-      GitHub
+      {label}
       <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <path
           d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
