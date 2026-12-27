@@ -65,7 +65,7 @@ async function main() {
     assert.equal(await github.getAttribute("target"), "_blank");
     assert.ok((await github.getAttribute("rel"))?.includes("noopener"));
 
-    const command = "curl -fsSL https://raw.githubusercontent.com/snowmoonml/notebook/main/install.sh | bash";
+    const command = "curl -fsSL https://github.com/snowmoonml/notebook/releases/latest/download/install.sh | bash";
     assert.equal((await page.locator("#install-command").innerText()).trim(), command);
     await page.locator("#copy-install").click();
     await page.waitForFunction(() => document.querySelector("#copy-install")?.textContent === "Copied");
