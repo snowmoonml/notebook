@@ -22,17 +22,9 @@ The initial prebuilt bundles target Apple Silicon with macOS 26.2 or later
 and x86-64 Linux with Ubuntu 24.04 as the tested baseline. Use the source
 installation if a compatible prebuilt archive is unavailable.
 
-For a public GitHub repository, the installer can be fetched directly.
-
 ```sh
 curl -fsSL https://github.com/snowmoonml/notebook/releases/latest/download/install.sh -o snowmoon-notebook-install.sh &&
   bash snowmoon-notebook-install.sh
-```
-
-For a private repository, authenticate GitHub CLI with access to the repo.
-
-```sh
-gh api --hostname github.com -H 'Accept: application/vnd.github.raw+json' repos/snowmoonml/notebook/contents/install.sh | bash
 ```
 
 For an offline install, keep the archive and its `.sha256` file together

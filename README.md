@@ -11,9 +11,9 @@ Put the Snowmoon ML CLI on `PATH` as `snowmoon` to launch Notebook with
 
 ### Prebuilt release
 
-If [GitHub Releases](https://github.com/snowmoonml/notebook/releases) has an
-archive for your platform, download and run the installer. It verifies the
-archive checksum before installing the browser app and standalone Jupyter kernel.
+Download the installer from [GitHub Releases](https://github.com/snowmoonml/notebook/releases).
+It verifies the archive checksum before installing the browser app and
+standalone Jupyter kernel. See the [supported platforms](docs/guide.md#install-a-prebuilt-release).
 
 ```sh
 curl -fsSL https://github.com/snowmoonml/notebook/releases/latest/download/install.sh -o snowmoon-notebook-install.sh &&
@@ -31,8 +31,8 @@ cd notebook
 ```
 
 The launcher installs to `$HOME/.local/bin`. Add that directory to `PATH`
-if needed. For supported systems, custom prefixes, and prebuilt release
-installation when archives are available, see the [installation guide](docs/guide.md#install).
+if needed. For supported systems and custom prefixes, see the
+[installation guide](docs/guide.md#install).
 
 ## Usage
 
